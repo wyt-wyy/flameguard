@@ -1,0 +1,32 @@
+# Reproducing the FlameGuard FR heuristic
+
+Model id: `fr-heuristic-v1.1` · table hash: `aa-props-v1-kyte-doolittle-char` · license: Apache-2.0
+
+## Pipeline
+
+1. **Sanitize** input (`src/lib/sanitize.ts`): uppercase, strip non-standard codes / markup, clamp to 400 aa, require ≥5 residues.
+2. **Residue tables** (`src/lib/aminoAcids.ts`): hydrophobicity (Kyte–Doolittle), charge, aromatic weight, nitrogen-rich flag, char-forming index, residue mass.
+3. **Factor scores** (`src/lib/fireScore.ts`), each 0–100, then weighted sum:
+   - Aromatic / char precursors — 0.22
+   - Nitrogen-rich dilution — 0.20
+   - Char-forming potential — 0.20
+   - Charge balance — 0.12
+   - Hydrophobic packing — 0.10
+   - Crosslink / dehydrate (C, S/T, P) — 0.10
+   - Chain length fitness — 0.06
+4. **Grade** from overall score (A … F).
+5. **Regime flag** (`src/lib/regime.ts`): High (20–80 aa, non-extreme composition), Exploratory (12–19 or 81–120, or extreme composition), Out of regime (<12 or >120), Unavailable (<5 aa).
+
+## What is not claimed
+
+Outputs are **not** LOI, UL-94, TGA, cone calorimetry, burnt-net, AlphaFold, or ML thermostability (Tm/ΔG/ΔΔG). Structure is Chou–Fasman-style SS + local Cα geometry.
+
+## Structure & redesign
+
+- Secondary structure: simplified Chou–Fasman (`src/lib/secondaryStructure.ts`).
+- 3D: on-device rough Cα PDB (`src/lib/pdbGenerator.ts`).
+- Redesign: mutate toward FR-favorable residues under SS identity ≥ 65%, rough RMSD ≤ 7.5 Å, composition distance ≤ 0.65 (`src/lib/redesign.ts`).
+
+## Versioning
+
+Bump `MODEL_VERSION` / `MODEL_TABLE_HASH` in `src/lib/version.ts` whenever propensity tables or scoring weights change. JSON exports embed these fields for archival.

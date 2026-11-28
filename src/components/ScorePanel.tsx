@@ -7,6 +7,8 @@ type Props = {
 };
 
 export function ScorePanel({ analysis }: Props) {
+  const regime = analysis.regime;
+
   return (
     <div className="score-panel">
       <div className="score-hero-metrics">
@@ -44,8 +46,19 @@ export function ScorePanel({ analysis }: Props) {
         </div>
       </div>
 
+      <div
+        className={`regime-flag regime-${regime.level}`}
+        role="status"
+        title={regime.reasons.join(" ")}
+      >
+        <span className="regime-pill">{regime.label}</span>
+        <span className="regime-text">
+          Reliability · {regime.short}. {regime.reasons[0]}
+        </span>
+      </div>
+
       <p className="model-disclaimer" role="note">
-        {analysis.modelNote}
+        {analysis.modelNote} Model <code>{analysis.modelVersion}</code>.
       </p>
 
       <div className="factor-list">

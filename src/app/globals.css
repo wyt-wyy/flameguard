@@ -137,6 +137,13 @@ textarea {
   font-size: 1.05rem;
 }
 
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+  align-items: center;
+}
+
 .nav-cta {
   font-size: 0.9rem;
   color: var(--ink-dim);
@@ -339,8 +346,11 @@ textarea {
 
 .workspace-head h2,
 .science h2,
+.wetlab h2,
 .panel header h3,
-.interpretation h3 {
+.interpretation h3,
+.wetlab h3,
+.science h3 {
   font-family: var(--font-display);
   letter-spacing: -0.03em;
   margin: 0 0 0.4rem;
@@ -350,11 +360,72 @@ textarea {
   font-size: clamp(1.8rem, 3vw, 2.4rem);
 }
 
+.workspace-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  align-items: flex-start;
+}
+
+.workspace-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .workspace-head p,
 .panel header p,
-.science p {
+.science p,
+.science-lede,
+.wetlab > header p {
   color: var(--ink-dim);
   margin: 0;
+}
+
+.save-flash {
+  margin: 0.75rem 0 0;
+  color: var(--teal);
+  font-size: 0.9rem;
+}
+
+.mode-toggle {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.chip-btn.is-active {
+  border-color: var(--ember);
+  color: var(--ink);
+  background: rgba(255, 107, 53, 0.12);
+}
+
+.dna-note {
+  color: var(--teal);
+}
+
+.panel-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-end;
+}
+
+.export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.export-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-mute);
+  margin-right: 0.25rem;
 }
 
 .input-block {
@@ -523,6 +594,62 @@ textarea {
   letter-spacing: -0.03em;
 }
 
+.regime-flag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  align-items: center;
+  margin: 1.15rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  background: rgba(26, 33, 43, 0.55);
+}
+
+.regime-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid currentColor;
+}
+
+.regime-text {
+  flex: 1;
+  min-width: 12rem;
+  font-size: 0.88rem;
+  color: var(--ink-dim);
+}
+
+.regime-high {
+  border-color: rgba(61, 155, 143, 0.45);
+}
+
+.regime-high .regime-pill {
+  color: var(--teal);
+  background: rgba(61, 155, 143, 0.12);
+}
+
+.regime-exploratory {
+  border-color: rgba(224, 138, 69, 0.5);
+}
+
+.regime-exploratory .regime-pill {
+  color: var(--copper);
+  background: rgba(224, 138, 69, 0.12);
+}
+
+.regime-out-of-regime,
+.regime-unavailable {
+  border-color: rgba(224, 90, 79, 0.45);
+}
+
+.regime-out-of-regime .regime-pill,
+.regime-unavailable .regime-pill {
+  color: var(--danger);
+  background: rgba(224, 90, 79, 0.1);
+}
+
 .model-disclaimer {
   margin: 1.25rem 0 1.5rem;
   padding: 0.85rem 1rem;
@@ -530,6 +657,11 @@ textarea {
   border-left: 3px solid var(--danger);
   color: var(--ink-dim);
   font-size: 0.92rem;
+}
+
+.model-disclaimer code {
+  font-size: 0.85em;
+  color: var(--copper);
 }
 
 .factor-list {
@@ -833,16 +965,381 @@ textarea {
   background: rgba(255, 107, 53, 0.12);
 }
 
-/* —— Science / footer —— */
-.science {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 3rem clamp(1.25rem, 4vw, 3.5rem) 4rem;
+.sg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
 }
 
-.science h2 {
+/* —— Composition —— */
+.composition-panel {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.comp-formula {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 0.95rem;
+}
+
+.comp-formula code {
+  color: var(--ink);
+  font-family: ui-monospace, Menlo, monospace;
+  letter-spacing: 0.04em;
+}
+
+.comp-mass {
+  color: var(--ink-mute);
+  margin-left: 0.35rem;
+}
+
+.comp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.85rem 1rem;
+}
+
+.comp-cell {
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+}
+
+.comp-el {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ember);
+  margin-right: 0.35rem;
+}
+
+.comp-count {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.comp-bar {
+  height: 4px;
+  margin: 0.45rem 0 0.35rem;
+  background: rgba(242, 235, 227, 0.08);
+}
+
+.comp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal-deep), var(--teal));
+}
+
+.comp-pct {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ink-mute);
+}
+
+.comp-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.85rem 1.25rem;
+}
+
+.comp-highlights .stat-label {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-mute);
+}
+
+.comp-highlights .stat-value {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+/* —— History drawer —— */
+.history-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  background: rgba(8, 10, 14, 0.55);
+  cursor: pointer;
+}
+
+.history-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 50;
+  width: min(100%, 360px);
+  height: 100%;
+  overflow: auto;
+  padding: 1.25rem 1.15rem 2rem;
+  background:
+    linear-gradient(180deg, rgba(26, 33, 43, 0.98), rgba(18, 22, 28, 0.98));
+  border-left: 1px solid var(--line);
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.35);
+  animation: slide-in 0.25s ease both;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(12%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.history-head h3 {
+  font-family: var(--font-display);
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.history-note,
+.history-empty {
+  color: var(--ink-mute);
+  font-size: 0.88rem;
+  margin: 0 0 1rem;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.history-item {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.history-open {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.history-label {
+  display: block;
+  font-weight: 650;
+  color: var(--ink);
+  margin-bottom: 0.25rem;
+}
+
+.history-meta {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-mute);
+  line-height: 1.45;
+}
+
+.history-seq {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--ink-dim);
+  word-break: break-all;
+}
+
+.history-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.danger-chip {
+  border-color: rgba(224, 90, 79, 0.45) !important;
+  color: #e89a94 !important;
+}
+
+.history-clear {
+  margin-top: 1.5rem;
+  width: 100%;
+}
+
+/* —— Science / wet-lab / footer —— */
+.science,
+.wetlab {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 3rem clamp(1.25rem, 4vw, 3.5rem) 2.5rem;
+}
+
+.science h2,
+.wetlab h2 {
   font-size: 1.6rem;
   margin-bottom: 0.75rem;
+}
+
+.science-lede {
+  margin-bottom: 1.75rem !important;
+  max-width: 58ch;
+}
+
+.science-block + .science-block {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.science-block h3 {
+  font-size: 1.15rem;
+  margin-bottom: 0.85rem;
+}
+
+.factor-def-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.factor-def-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 650;
+}
+
+.factor-weight {
+  color: var(--copper);
+  font-family: var(--font-display);
+}
+
+.factor-def-list p {
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+}
+
+.limits-table {
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.limits-row dt {
+  font-weight: 650;
+  color: var(--ink);
+  margin-bottom: 0.25rem;
+}
+
+.limits-row dd {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 0.95rem;
+}
+
+.provenance-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  color: var(--ink-dim);
+}
+
+.provenance-list li + li {
+  margin-top: 0.4rem;
+}
+
+.provenance-list code {
+  color: var(--copper);
+  font-size: 0.88em;
+}
+
+.provenance-list a {
+  border-bottom: 1px solid rgba(61, 155, 143, 0.45);
+}
+
+.wetlab > header {
+  margin-bottom: 1.25rem;
+}
+
+.wetlab-empty {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.1rem;
+  border-left: 3px solid var(--teal);
+  background: rgba(61, 155, 143, 0.08);
+}
+
+.wetlab-empty-title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.wetlab-empty p {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 0.95rem;
+}
+
+.wetlab-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+
+.wetlab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.wetlab-table th,
+.wetlab-table td {
+  text-align: left;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.wetlab-table th {
+  color: var(--ink-mute);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+.wetlab-table tr.is-schema td {
+  color: var(--ink-mute);
+  font-style: italic;
+}
+
+.wetlab-external {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.wetlab-external h3 {
+  font-size: 1.05rem;
+}
+
+.wetlab-external p {
+  color: var(--ink-dim);
+  margin: 0.5rem 0 0;
+}
+
+.wetlab-external a {
+  border-bottom: 1px solid rgba(61, 155, 143, 0.45);
 }
 
 .site-footer {
@@ -860,6 +1357,10 @@ textarea {
   font-family: var(--font-display);
   color: var(--ink-dim);
   font-weight: 650;
+}
+
+.site-footer a {
+  border-bottom: 1px solid rgba(242, 235, 227, 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {

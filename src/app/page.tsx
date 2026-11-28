@@ -1,4 +1,7 @@
 import { Analyzer } from "@/components/Analyzer";
+import { ScienceNotes } from "@/components/ScienceNotes";
+import { WetLabPanel } from "@/components/WetLabPanel";
+import { APP_VERSION, LICENSE, REPO_URL } from "@/lib/version";
 
 export default function Home() {
   return (
@@ -12,9 +15,17 @@ export default function Home() {
       <header className="hero">
         <nav className="topnav">
           <span className="nav-brand">FlameGuard</span>
-          <a href="#workspace" className="nav-cta">
-            Open workspace
-          </a>
+          <div className="nav-links">
+            <a href="#workspace" className="nav-cta">
+              Open workspace
+            </a>
+            <a href="#science" className="nav-cta">
+              Science
+            </a>
+            <a href="#wetlab" className="nav-cta">
+              Wet-lab
+            </a>
+          </div>
         </nav>
 
         <div className="hero-copy">
@@ -70,21 +81,18 @@ export default function Home() {
 
       <Analyzer />
 
-      <section id="science" className="science">
-        <h2>Honest science notes</h2>
-        <p>
-          FlameGuard uses a transparent residue-chemistry heuristic — aromatic /
-          char propensity, nitrogen-rich dilution analogs, charge balance,
-          hydrophobicity, Ser/Thr/Cys/Pro crosslinking cues, and length fitness.
-          Secondary structure is Chou–Fasman-style; the 3D model is a local Cα
-          trace generated on-device. None of this replaces LOI, cone calorimetry,
-          UL-94, or wet-lab validation.
-        </p>
-      </section>
+      <ScienceNotes />
+
+      <WetLabPanel />
 
       <footer className="site-footer">
-        <span>FlameGuard</span>
-        <span>Research prototype · heuristic model</span>
+        <span>FlameGuard v{APP_VERSION}</span>
+        <span>
+          {LICENSE} · heuristic research prototype ·{" "}
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+            source
+          </a>
+        </span>
       </footer>
     </main>
   );

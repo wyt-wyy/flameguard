@@ -17,12 +17,23 @@ function DiffSeq({ original, next }: { original: string; next: string }) {
     const b = next[i] ?? "";
     const changed = a !== b;
     nodes.push(
-      <span key={i} className={changed ? "mut" : undefined} title={changed ? `${i + 1}: ${a}→${b}` : undefined}>
+      <span
+        key={i}
+        className={changed ? "mut" : undefined}
+        title={changed ? `Position ${i + 1}: ${a}→${b}` : `Position ${i + 1}`}
+      >
         {b || "·"}
       </span>,
     );
   }
   return <code className="diff-seq">{nodes}</code>;
+}
+
+function copyMutations(s: Suggestion) {
+  const text = s.mutations
+    .map((m) => `${m.from}${m.index + 1}${m.to}`)
+    .join(", ");
+  void navigator.clipboard?.writeText(text);
 }
 
 export function RedesignPanel({
@@ -47,13 +58,14 @@ export function RedesignPanel({
     <div className="redesign-panel">
       <p className="redesign-intro">
         Suggestions raise the heuristic FR score while keeping secondary-structure
-        identity and a rough Cα RMSD close to the original.
+        identity and a rough Cα RMSD close to the original. Mutations use
+        position-indexed WT→mut labels (e.g. A12W).
       </p>
       <ul className="suggestion-list">
         {suggestions.map((s, idx) => (
           <li key={s.id} className="suggestion">
             <div className="suggestion-top">
-              <span className="sg-index">#{idx + 1}</span>
+              <span className="sg-index">Rank #{idx + 1}</span>
               <span className="sg-scores">
                 {baseScore} → <strong>{s.score}</strong>
                 <em className="delta">+{s.deltaScore}</em>
@@ -69,20 +81,33 @@ export function RedesignPanel({
             <p className="sg-rationale">{s.rationale}</p>
             <div className="mutation-chips">
               {s.mutations.map((m) => (
-                <span key={`${m.index}-${m.to}`} className="chip">
+                <span
+                  key={`${m.index}-${m.to}`}
+                  className="chip"
+                  title={`Residue ${m.index + 1}: ${m.from} → ${m.to}`}
+                >
                   {m.from}
                   {m.index + 1}
                   {m.to}
                 </span>
               ))}
             </div>
-            <button
-              type="button"
-              className="btn-apply"
-              onClick={() => onApply(s.sequence)}
-            >
-              Apply to analyzer
-            </button>
+            <div className="sg-actions">
+              <button
+                type="button"
+                className="btn-apply"
+                onClick={() => onApply(s.sequence)}
+              >
+                Apply to analyzer
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => copyMutations(s)}
+              >
+                Copy mutations
+              </button>
+            </div>
           </li>
         ))}
       </ul>

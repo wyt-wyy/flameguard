@@ -1,4 +1,6 @@
 import { AA_PROPS, type AA } from "./aminoAcids";
+import { assessRegime, type RegimeFlag } from "./regime";
+import { MODEL_VERSION } from "./version";
 
 export type FactorKey =
   | "aromatic"
@@ -28,6 +30,8 @@ export type FireAnalysis = {
   nitrogenFraction: number;
   interpretation: string[];
   modelNote: string;
+  regime: RegimeFlag;
+  modelVersion: string;
 };
 
 function clamp01(n: number) {
@@ -200,6 +204,11 @@ export function analyzeFireRetardancy(seq: AA[]): FireAnalysis {
     interpretation.push("Multiple cysteines may enable disulfide crosslinking under oxidative cure.");
   }
 
+  const regime = assessRegime(seq.length, {
+    aromaticFraction,
+    nitrogenFraction,
+  });
+
   return {
     overall,
     grade: gradeFrom(overall),
@@ -212,5 +221,7 @@ export function analyzeFireRetardancy(seq: AA[]): FireAnalysis {
     interpretation,
     modelNote:
       "Research heuristic model based on residue chemistry analogs — not wet-lab combustion data, LOI, or UL-94 results.",
+    modelVersion: MODEL_VERSION,
+    regime,
   };
 }
