@@ -1,6 +1,7 @@
 import { AA_CODES, isAA, type AA } from "./aminoAcids";
 
-const MAX_LEN = 400;
+/** Intended analyzer capacity (aa). Sequences longer than this are truncated. */
+const MAX_LEN = 200;
 
 export type SanitizeResult = {
   sequence: string;

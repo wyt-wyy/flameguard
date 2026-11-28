@@ -43,7 +43,7 @@ const FACTORS = [
     name: "Chain length fitness",
     weight: "6%",
     detail:
-      "Trusted window ≈ 20–80 aa; exploratory 12–120; outside that is flagged out-of-regime.",
+      "Preferred window ≈ 20–80 aa; exploratory 12–200 (analyzer capacity); outside that is flagged out-of-regime.",
   },
 ];
 
@@ -58,7 +58,7 @@ const LIMITS = [
   },
   {
     claim: "Trusted length regime",
-    text: "20–80 residues: High regime cue when composition is not extreme. 12–19 or 81–120: Exploratory. <12 or >120: Out of regime (score still shown with flag).",
+    text: "20–80 residues: High regime cue when composition is not extreme. 12–19 or 81–200: Exploratory (200 aa is the analyzer capacity — allowed, not rejected). <12 or >200: Out of regime (score still shown with flag when computable).",
   },
   {
     claim: "Structure confidence",

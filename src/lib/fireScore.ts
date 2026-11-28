@@ -109,13 +109,14 @@ export function analyzeFireRetardancy(seq: AA[]): FireAnalysis {
       clamp01(proFrac / 0.1) * 0.2) *
     100;
 
-  // Length: short peptides score lower for bulk FR coatings; sweet spot ~20–80
+  // Length: short peptides score lower for bulk FR coatings; preferred ~20–80,
+  // full analyzer capacity 200 aa (exploratory above the sweet spot).
   let lengthScore = 40;
-  if (n >= 12 && n <= 120) {
+  if (n >= 12 && n <= 200) {
     lengthScore = 100 - Math.abs(n - 40) * 0.9;
     lengthScore = Math.max(55, Math.min(100, lengthScore));
-  } else if (n > 120) {
-    lengthScore = Math.max(45, 90 - (n - 120) * 0.15);
+  } else if (n > 200) {
+    lengthScore = Math.max(45, 90 - (n - 200) * 0.15);
   }
 
   const factors: Factor[] = [
@@ -166,7 +167,7 @@ export function analyzeFireRetardancy(seq: AA[]): FireAnalysis {
       label: "Chain length fitness",
       score: Math.round(lengthScore),
       weight: 0.06,
-      detail: `${seq.length} residues. Heuristic sweet spot ≈ 20–80 aa for peptide FR scaffolds.`,
+      detail: `${seq.length} residues. Preferred window ≈ 20–80 aa; analyzer accepts up to 200 aa.`,
     },
   ];
 

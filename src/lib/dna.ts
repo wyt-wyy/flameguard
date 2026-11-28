@@ -1,4 +1,5 @@
 import { isAA, type AA } from "./aminoAcids";
+import { MAX_LEN } from "./sanitize";
 
 const CODON: Record<string, string> = {
   TTT: "F", TTC: "F", TTA: "L", TTG: "L",
@@ -126,8 +127,10 @@ export function translateDnaToProtein(raw: string): DnaTranslateResult {
     };
   }
 
-  if (residues.length > 400) {
-    warnings.push("Translated protein exceeds 400 aa; analyzer will truncate.");
+  if (residues.length > MAX_LEN) {
+    warnings.push(
+      `Translated protein exceeds ${MAX_LEN} aa; analyzer will truncate.`,
+    );
   }
 
   return {

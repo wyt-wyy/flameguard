@@ -2,11 +2,11 @@
 
 Heuristic fire-retardant peptide / protein design workspace.
 
-**Live:** https://flameguard.apps.grok.bot · **License:** Apache-2.0 · **Version:** 0.2.0
+**Live:** https://flameguard.apps.grok.bot · **License:** Apache-2.0 · **Version:** 0.2.1
 
 ## Features
 
-- **Fire-retardant analysis** — paste protein (or DNA → longest ORF); get overall score, grade, **regime / reliability flag**, factor breakdown, and interpretation (research heuristic, not wet-lab data).
+- **Fire-retardant analysis** — paste protein (or DNA → longest ORF, up to **200 aa** capacity); get overall score, grade, **regime / reliability flag**, factor breakdown, and interpretation (research heuristic, not wet-lab data). Preferred length window ≈ 20–80 aa; longer sequences through 200 remain Exploratory rather than rejected.
 - **Composition** — elemental C/H/N/O/S estimate plus aromatic / N-rich mass share.
 - **2D + 3D structure** — Chou–Fasman-style secondary structure plus an on-device rough Cα PDB rendered with 3Dmol.js (canvas ribbon fallback).
 - **Constrained redesign** — suggestions that raise the FR score under SS identity / rough RMSD / composition limits; apply back into the analyzer; copy WT→mut labels.
