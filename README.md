@@ -1,1 +1,39 @@
-# flameguard
+# FlameGuard
+
+Heuristic fire-retardant peptide / protein design workspace.
+
+**Live:** https://flameguard.apps.grok.bot · **License:** Apache-2.0 · **Version:** 0.2.0
+
+## Features
+
+- **Fire-retardant analysis** — paste protein (or DNA → longest ORF); get overall score, grade, **regime / reliability flag**, factor breakdown, and interpretation (research heuristic, not wet-lab data).
+- **Composition** — elemental C/H/N/O/S estimate plus aromatic / N-rich mass share.
+- **2D + 3D structure** — Chou–Fasman-style secondary structure plus an on-device rough Cα PDB rendered with 3Dmol.js (canvas ribbon fallback).
+- **Constrained redesign** — suggestions that raise the FR score under SS identity / rough RMSD / composition limits; apply back into the analyzer; copy WT→mut labels.
+- **Exports** — one-click FASTA, rough Cα PDB, and JSON score bundle (with provenance).
+- **Local history** — save / reopen / pin / delete runs in browser `localStorage` (no accounts).
+- **Science & limits** — in-app trusted regimes, factor definitions, packaging / provenance.
+- **Wet-lab block** — empty results table + schema sample ready for real assays (external literature cited separately).
+
+## Run locally
+
+```bash
+npm install
+npm run dev -- --hostname 127.0.0.1 --port 3000
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
+
+## Build
+
+```bash
+npm run build && npm start
+```
+
+## Reproducing the heuristic
+
+See [docs/HEURISTIC.md](docs/HEURISTIC.md). Propensity tables live in `src/lib/aminoAcids.ts`; scoring in `src/lib/fireScore.ts`.
+
+## Model limitations
+
+Scores are chemistry analogs (aromatics, N-rich residues, char propensity, charge, hydrophobicity, Ser/Thr/Cys/Pro cues, length). Structures are propensity-based placeholders, not AlphaFold or crystallography. Do not treat outputs as LOI / UL-94 / cone-calorimetry / burnt-net results.
