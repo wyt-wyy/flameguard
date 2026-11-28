@@ -85,6 +85,15 @@ export function Analyzer() {
     return () => window.clearTimeout(t);
   }, [saveFlash]);
 
+  useEffect(() => {
+    if (!historyOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [historyOpen]);
+
   function applySequence(seq: string, from: "example" | "redesign" | "history" = "example") {
     const previous = sanitized.sequence;
     startTransition(() => {

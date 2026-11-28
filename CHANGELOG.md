@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4 — Responsive layout (phone / tablet / desktop)
+
+- Mobile nav toggle (hamburger) under ~900px; larger touch targets on chips, CTAs, and history rows.
+- Results panels no longer clip on narrow viewports (`minmax(0,1fr)` + contained 2D horizontal scroll).
+- 3D viewer height uses fluid clamps per breakpoint; history drawer uses `100dvh` + safe-area padding.
+- Safer overflow for wet-lab table / exports / score mechanism on small screens.
+
 ## 0.2.3 — Structure visuals + expanded score factors
 
 - **2D zoom disabled**: fixed readable viewport — no wheel / pinch / zoom buttons; no layout shift from zoom transforms.
