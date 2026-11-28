@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 — Structure visuals + expanded score factors
+
+- **2D zoom disabled**: fixed readable viewport — no wheel / pinch / zoom buttons; no layout shift from zoom transforms.
+- **AlphaFold-inspired 2D**: SS track + local confidence-proxy strip + residue coloring on the familiar blue→orange scale (honestly labeled — not AlphaFold / pLDDT).
+- **Temperature control**: slider (5–95 °C) softens SS propensity, raises RMSF-like wiggle, and plots a relative-order curve — heuristic research schematic, not MD.
+- **Original vs modified compare**: side-by-side 2D + 3D with mutation highlights; available from redesign “Compare structures” and after Apply.
+- **`/score` factor deep-dive**: each factor shows weight %, scientific rationale, why-that-weight, honest literature themes (no fake papers), and an inline SVG diagram.
+
 ## 0.2.2 — Structure UX + score mechanism
 
 - **3D viewer**: taller stage, init only after host has size (no `display:none` collapse), ResizeObserver, SS-colored stick/sphere backbone, orbit/zoom with spin pause, loading/empty/reset.

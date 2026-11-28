@@ -24,8 +24,10 @@ Outputs are **not** LOI, UL-94, TGA, cone calorimetry, burnt-net, AlphaFold, or 
 ## Structure & redesign
 
 - Secondary structure: simplified Chou–Fasman (`src/lib/secondaryStructure.ts`).
+- Local confidence proxy (0–100): propensity margin × neighbor agreement, colored like AlphaFold pLDDT for familiarity only — **not** AlphaFold / real pLDDT (`src/lib/structureConfidence.ts`).
+- Temperature schematic: softens ordered SS toward coil and raises an RMSF-like amplitude as T rises; relative-order curve is a teaching heuristic — **not** MD / Tm / ΔG (`src/lib/temperatureModel.ts`).
 - 3D: on-device rough Cα PDB (`src/lib/pdbGenerator.ts`).
-- Redesign: mutate toward FR-favorable residues under SS identity ≥ 65%, rough RMSD ≤ 7.5 Å, composition distance ≤ 0.65 (`src/lib/redesign.ts`).
+- Redesign: mutate toward FR-favorable residues under SS identity ≥ 65%, rough RMSD ≤ 7.5 Å, composition distance ≤ 0.65 (`src/lib/redesign.ts`). Side-by-side original vs modified compare highlights mutations.
 
 ## Versioning
 
