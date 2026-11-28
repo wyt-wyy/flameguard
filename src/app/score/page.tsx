@@ -36,10 +36,9 @@ export default function ScoreMechanismPage() {
           <p className="brand-mark">FlameGuard</p>
           <h1>Score mechanism</h1>
           <p className="lede">
-            A transparent, weighted residue-chemistry heuristic — not a combustion
-            assay. Here is exactly how the FR score is built, what each factor
-            weighs, why that weight, and the chemistry themes each diagram
-            illustrates.
+            A transparent pyrolysis / polymer-chemistry FR model with exact
+            elemental mass %, intumescent sub-scores, Tier-1 biophysics, and
+            Monte Carlo UQ — not a combustion assay. Zero GPU; core is offline.
           </p>
           <div className="cta-row">
             <a href="/#workspace" className="btn-primary">

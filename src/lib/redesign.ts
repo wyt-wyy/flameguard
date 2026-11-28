@@ -1,8 +1,24 @@
 import type { AA } from "./aminoAcids";
 import { AA_CODES } from "./aminoAcids";
 import { analyzeFireRetardancy } from "./fireScore";
+import {
+  assessBiophysics,
+  mutationBlocked,
+} from "./biophysics";
 import { approxRmsd } from "./pdbGenerator";
 import { predictSecondary, ssIdentity, type SS } from "./secondaryStructure";
+
+/**
+ * Multi-objective Pareto redesign (CPU NSGA-II style).
+ *
+ * Objectives (all maximized after sign flip where needed):
+ *   (a) FR chemistry score
+ *   (b) developability / foldability proxy
+ *   (c) minimal edits → maximize (1 − edits/n)
+ *
+ * Hard constraints: solubility/aggregation gate; max Cys additions.
+ * Returns non-dominated set labeled conservative / balanced / aggressive FR.
+ */
 
 export type Suggestion = {
   id: string;
@@ -15,6 +31,25 @@ export type Suggestion = {
   compositionDistance: number;
   mutations: { index: number; from: AA; to: AA }[];
   rationale: string;
+  /** Pareto archetype when selected from frontier. */
+  profile?: "conservative" | "balanced" | "aggressive";
+  developability: number;
+  editFraction: number;
+  tradeoff: string;
+  biophysicsPass: boolean;
+};
+
+export type ParetoResult = {
+  frontier: Suggestion[];
+  /** Curated trio from frontier when available. */
+  picks: {
+    conservative?: Suggestion;
+    balanced?: Suggestion;
+    aggressive?: Suggestion;
+  };
+  populationSize: number;
+  generations: number;
+  seed: number;
 };
 
 const BOOSTERS: AA[] = ["W", "Y", "F", "R", "H", "K", "N", "Q", "C", "S", "T", "P"];
@@ -38,146 +73,357 @@ function compositionDistance(a: AA[], b: AA[]): number {
   return Math.sqrt(sum);
 }
 
-function mutate(
+function mulberry32(seed: number) {
+  let t = seed >>> 0;
+  return () => {
+    t += 0x6d2b79f5;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+type Individual = {
+  seq: AA[];
+  fr: number;
+  dev: number;
+  edits: number;
+  rank: number;
+  crowding: number;
+};
+
+function dominates(a: Individual, b: Individual): boolean {
+  // Maximize FR, maximize developability, minimize edits
+  const betterOrEqual =
+    a.fr >= b.fr && a.dev >= b.dev && a.edits <= b.edits;
+  const strictlyBetter =
+    a.fr > b.fr || a.dev > b.dev || a.edits < b.edits;
+  return betterOrEqual && strictlyBetter;
+}
+
+function fastNonDominatedSort(pop: Individual[]): Individual[][] {
+  const S: number[][] = pop.map(() => []);
+  const n = pop.map(() => 0);
+  const fronts: number[][] = [[]];
+
+  for (let p = 0; p < pop.length; p++) {
+    for (let q = 0; q < pop.length; q++) {
+      if (p === q) continue;
+      if (dominates(pop[p], pop[q])) S[p].push(q);
+      else if (dominates(pop[q], pop[p])) n[p] += 1;
+    }
+    if (n[p] === 0) {
+      pop[p].rank = 0;
+      fronts[0].push(p);
+    }
+  }
+
+  let i = 0;
+  while (fronts[i].length) {
+    const next: number[] = [];
+    for (const p of fronts[i]) {
+      for (const q of S[p]) {
+        n[q] -= 1;
+        if (n[q] === 0) {
+          pop[q].rank = i + 1;
+          next.push(q);
+        }
+      }
+    }
+    i += 1;
+    fronts.push(next);
+  }
+  fronts.pop();
+  return fronts.map((idxs) => idxs.map((j) => pop[j]));
+}
+
+function crowdingDistance(front: Individual[]) {
+  const m = front.length;
+  for (const ind of front) ind.crowding = 0;
+  if (m === 0) return;
+  const objectives: (keyof Pick<Individual, "fr" | "dev" | "edits">)[] = [
+    "fr",
+    "dev",
+    "edits",
+  ];
+  for (const obj of objectives) {
+    front.sort((a, b) => a[obj] - b[obj]);
+    front[0].crowding = Infinity;
+    front[m - 1].crowding = Infinity;
+    const lo = front[0][obj];
+    const hi = front[m - 1][obj];
+    const span = hi - lo || 1;
+    for (let i = 1; i < m - 1; i++) {
+      front[i].crowding += (front[i + 1][obj] - front[i - 1][obj]) / span;
+    }
+  }
+}
+
+function countEdits(a: AA[], b: AA[]): number {
+  let e = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) e += 1;
+  return e;
+}
+
+function evaluate(
+  base: AA[],
   seq: AA[],
-  positions: number[],
-  targets: AA[],
-): AA[] {
-  const next = [...seq];
-  positions.forEach((p, i) => {
-    if (p >= 0 && p < next.length) next[p] = targets[i % targets.length];
+  baseCys: number,
+  maxCysAdditions: number,
+  override: boolean,
+): Individual | null {
+  const bp = assessBiophysics(seq, {
+    override,
+    maxCysAdditions,
+    baseCys,
   });
+  if (!bp.pass) return null;
+  const analysis = analyzeFireRetardancy(seq, {
+    overrideBiophysics: override,
+    seed: 7,
+    skipUncertainty: true,
+  });
+  return {
+    seq,
+    fr: analysis.overall,
+    dev: bp.developability,
+    edits: countEdits(base, seq),
+    rank: 0,
+    crowding: 0,
+  };
+}
+
+function mutateSeq(
+  base: AA[],
+  parent: AA[],
+  ss: SS[],
+  rnd: () => number,
+  override: boolean,
+): AA[] {
+  const next = [...parent];
+  const nMut = 1 + Math.floor(rnd() * Math.min(4, Math.max(1, Math.floor(base.length * 0.08))));
+  for (let m = 0; m < nMut; m++) {
+    const i = Math.floor(rnd() * next.length);
+    const to = BOOSTERS[Math.floor(rnd() * BOOSTERS.length)];
+    if (!override) {
+      const gate = mutationBlocked(next, i, to, ss);
+      if (gate.blocked) continue;
+    }
+    next[i] = to;
+  }
+  // Point repair: small chance revert random edit toward base (minimal-edit pressure)
+  if (rnd() < 0.25) {
+    const i = Math.floor(rnd() * next.length);
+    next[i] = base[i];
+  }
   return next;
 }
 
-function pickWeakPositions(seq: AA[], ss: SS[], count: number): number[] {
-  const scoreAt = (i: number) => {
-    const aa = seq[i];
-    // Prefer mutating non-aromatic, non-N-rich coils first
-    let s = 0;
-    if ("FYWH".includes(aa)) s += 3;
-    if ("RKHNQ".includes(aa)) s += 2;
-    if ("CST".includes(aa)) s += 1;
-    if (ss[i] === "C") s -= 0.5;
-    return s;
+function toSuggestion(
+  base: AA[],
+  ind: Individual,
+  id: string,
+  profile?: Suggestion["profile"],
+): Suggestion {
+  const baseSS = predictSecondary(base);
+  const nextSS = predictSecondary(ind.seq);
+  const identity = ssIdentity(baseSS, nextSS);
+  const rmsd = approxRmsd(base, baseSS, ind.seq, nextSS);
+  const compDist = compositionDistance(base, ind.seq);
+  const mutations: Suggestion["mutations"] = [];
+  for (let i = 0; i < base.length; i++) {
+    if (base[i] !== ind.seq[i]) {
+      mutations.push({ index: i, from: base[i], to: ind.seq[i] });
+    }
+  }
+  const editFraction = ind.edits / (base.length || 1);
+  const baseScore = analyzeFireRetardancy(base, { skipUncertainty: true }).overall;
+  const delta = ind.fr - baseScore;
+  const tradeoff =
+    profile === "conservative"
+      ? `Few edits (${ind.edits}) preserving developability ${ind.dev}/100; modest FR gain.`
+      : profile === "aggressive"
+        ? `Higher FR (${ind.fr}) with ${ind.edits} edits; developability ${ind.dev}/100 — check wet-lab risk.`
+        : `Balanced: FR ${ind.fr}, developability ${ind.dev}, ${ind.edits} edit(s).`;
+
+  return {
+    id,
+    sequence: ind.seq.join(""),
+    residues: ind.seq,
+    score: ind.fr,
+    deltaScore: delta,
+    ssIdentity: identity,
+    approxRmsd: rmsd,
+    compositionDistance: compDist,
+    mutations,
+    rationale:
+      profile === "aggressive"
+        ? "Pareto aggressive FR — maximize char/N chemistry under hard biophysics gates."
+        : profile === "conservative"
+          ? "Pareto conservative — minimize edits while improving FR."
+          : "Pareto balanced — trade FR chemistry vs developability vs edit budget.",
+    profile,
+    developability: ind.dev,
+    editFraction,
+    tradeoff,
+    biophysicsPass: true,
   };
-  const idxs = seq.map((_, i) => i).sort((a, b) => scoreAt(a) - scoreAt(b));
-  return idxs.slice(0, count);
 }
 
 /**
- * Suggest modified sequences that improve FR score under soft structural constraints.
+ * NSGA-II style search returning non-dominated redesigns + curated trio.
+ */
+export function suggestRedesignsPareto(
+  seq: AA[],
+  opts: {
+    limit?: number;
+    seed?: number;
+    generations?: number;
+    popSize?: number;
+    maxCysAdditions?: number;
+    overrideBiophysics?: boolean;
+  } = {},
+): ParetoResult {
+  const limit = opts.limit ?? 6;
+  const seed = opts.seed ?? 42;
+  const generations = opts.generations ?? 12;
+  const popSize = opts.popSize ?? 24;
+  const maxCysAdditions = opts.maxCysAdditions ?? 2;
+  const override = opts.overrideBiophysics ?? false;
+  const rnd = mulberry32(seed);
+
+  if (seq.length < 5) {
+    return { frontier: [], picks: {}, populationSize: 0, generations: 0, seed };
+  }
+
+  const baseCys = seq.filter((a) => a === "C").length;
+  const baseSS = predictSecondary(seq);
+  const baseInd = evaluate(seq, seq, baseCys, maxCysAdditions, true);
+  let population: Individual[] = [];
+  if (baseInd) population.push(baseInd);
+
+  // Seed with heuristic booster plans
+  const weak = seq
+    .map((_, i) => i)
+    .sort((a, b) => {
+      const score = (i: number) => {
+        let s = 0;
+        if ("FYWH".includes(seq[i])) s += 3;
+        if ("RKHNQ".includes(seq[i])) s += 2;
+        if (baseSS[i] === "C") s -= 0.5;
+        return s;
+      };
+      return score(a) - score(b);
+    });
+
+  for (let t = 0; t < popSize * 2 && population.length < popSize; t++) {
+    const next = [...seq];
+    const nMut = 1 + (t % 4);
+    for (let m = 0; m < nMut; m++) {
+      const pos = weak[m % weak.length];
+      const to = BOOSTERS[(t + m) % BOOSTERS.length];
+      if (!override) {
+        const gate = mutationBlocked(seq, pos, to, baseSS);
+        if (gate.blocked) continue;
+      }
+      next[pos] = to;
+    }
+    const ind = evaluate(seq, next, baseCys, maxCysAdditions, override);
+    if (ind && ind.edits > 0) population.push(ind);
+  }
+
+  while (population.length < popSize) {
+    const mutant = mutateSeq(seq, seq, baseSS, rnd, override);
+    const ind = evaluate(seq, mutant, baseCys, maxCysAdditions, override);
+    if (ind && ind.edits > 0) population.push(ind);
+    else break;
+  }
+
+  for (let gen = 0; gen < generations; gen++) {
+    const offspring: Individual[] = [];
+    for (let k = 0; k < popSize; k++) {
+      const parent = population[Math.floor(rnd() * population.length)] ?? baseInd;
+      if (!parent) break;
+      const childSeq = mutateSeq(seq, parent.seq, baseSS, rnd, override);
+      const child = evaluate(seq, childSeq, baseCys, maxCysAdditions, override);
+      if (child && child.edits > 0) offspring.push(child);
+    }
+    const combined = [...population, ...offspring];
+    // Dedup by sequence
+    const bySeq = new Map<string, Individual>();
+    for (const ind of combined) {
+      const key = ind.seq.join("");
+      const prev = bySeq.get(key);
+      if (!prev || dominates(ind, prev)) bySeq.set(key, ind);
+    }
+    const uniq = [...bySeq.values()];
+    const fronts = fastNonDominatedSort(uniq);
+    const nextPop: Individual[] = [];
+    for (const front of fronts) {
+      crowdingDistance(front);
+      front.sort((a, b) => b.crowding - a.crowding);
+      for (const ind of front) {
+        if (nextPop.length >= popSize) break;
+        nextPop.push(ind);
+      }
+      if (nextPop.length >= popSize) break;
+    }
+    population = nextPop;
+  }
+
+  const fronts = fastNonDominatedSort(population);
+  const nd = (fronts[0] ?? []).filter((ind) => ind.edits > 0);
+  crowdingDistance(nd);
+
+  const frontier = nd
+    .sort((a, b) => b.fr - a.fr || a.edits - b.edits)
+    .slice(0, limit)
+    .map((ind, i) => toSuggestion(seq, ind, `pf-${i}`));
+
+  // Curate conservative / balanced / aggressive from non-dominated set
+  const picks: ParetoResult["picks"] = {};
+  if (nd.length) {
+    const byEdits = [...nd].sort((a, b) => a.edits - b.edits || b.fr - a.fr);
+    const byFr = [...nd].sort((a, b) => b.fr - a.fr || a.edits - b.edits);
+    const byBal = [...nd].sort((a, b) => {
+      const sa = a.fr + a.dev - a.edits * 3;
+      const sb = b.fr + b.dev - b.edits * 3;
+      return sb - sa;
+    });
+    picks.conservative = toSuggestion(seq, byEdits[0], "pf-cons", "conservative");
+    picks.balanced = toSuggestion(seq, byBal[0], "pf-bal", "balanced");
+    picks.aggressive = toSuggestion(seq, byFr[0], "pf-agg", "aggressive");
+  }
+
+  // Ensure curated picks appear in frontier list for UI
+  const merged = new Map<string, Suggestion>();
+  for (const s of frontier) merged.set(s.sequence, s);
+  for (const s of Object.values(picks)) {
+    if (s) merged.set(s.sequence, s);
+  }
+
+  return {
+    frontier: [...merged.values()].slice(0, Math.max(limit, 3)),
+    picks,
+    populationSize: popSize,
+    generations,
+    seed,
+  };
+}
+
+/**
+ * Backward-compatible API used by Analyzer — returns Pareto curated + frontier.
  */
 export function suggestRedesigns(seq: AA[], limit = 4): Suggestion[] {
-  if (seq.length < 5) return [];
-  const baseSS = predictSecondary(seq);
-  const baseScore = analyzeFireRetardancy(seq).overall;
-  const candidates: Suggestion[] = [];
-
-  const plans: { name: string; mutCount: number; pool: AA[]; rationale: string }[] = [
-    {
-      name: "aromatic-boost",
-      mutCount: Math.min(3, Math.max(1, Math.floor(seq.length * 0.08))),
-      pool: ["W", "Y", "F", "H"],
-      rationale: "Introduce char-forming aromatics at low-propensity sites.",
-    },
-    {
-      name: "nitrogen-enrich",
-      mutCount: Math.min(4, Math.max(1, Math.floor(seq.length * 0.1))),
-      pool: ["R", "K", "H", "N", "Q"],
-      rationale: "Raise nitrogen-rich content for gas-phase dilution analogs.",
-    },
-    {
-      name: "crosslink-cure",
-      mutCount: Math.min(3, Math.max(1, Math.floor(seq.length * 0.06))),
-      pool: ["C", "S", "T", "P"],
-      rationale: "Add Cys/Ser/Thr/Pro cues for crosslinking and dehydration.",
-    },
-    {
-      name: "balanced-fr",
-      mutCount: Math.min(5, Math.max(2, Math.floor(seq.length * 0.12))),
-      pool: BOOSTERS,
-      rationale: "Multi-factor FR enrichment while limiting composition drift.",
-    },
-  ];
-
-  let id = 0;
-
-  const consider = (
-    next: AA[],
-    rationale: string,
-  ) => {
-    if (next.join("") === seq.join("")) return;
-    const nextSS = predictSecondary(next);
-    const identity = ssIdentity(baseSS, nextSS);
-    const rmsd = approxRmsd(seq, baseSS, next, nextSS);
-    const compDist = compositionDistance(seq, next);
-    const score = analyzeFireRetardancy(next).overall;
-
-    // Soft constraints (slightly permissive so FR-strong seeds still get options)
-    if (identity < 0.65) return;
-    if (rmsd > 7.5) return;
-    if (compDist > 0.65) return;
-    if (score <= baseScore) return;
-
-    const mutations: Suggestion["mutations"] = [];
-    for (let i = 0; i < seq.length; i++) {
-      if (seq[i] !== next[i]) {
-        mutations.push({ index: i, from: seq[i], to: next[i] });
-      }
-    }
-    if (mutations.length === 0) return;
-
-    candidates.push({
-      id: `sg-${id++}`,
-      sequence: next.join(""),
-      residues: next,
-      score,
-      deltaScore: score - baseScore,
-      ssIdentity: identity,
-      approxRmsd: rmsd,
-      compositionDistance: compDist,
-      mutations,
-      rationale,
-    });
-  };
-
-  for (const plan of plans) {
-    const positions = pickWeakPositions(seq, baseSS, plan.mutCount);
-    for (let t = 0; t < 4; t++) {
-      const targets = positions.map(
-        (_, i) => plan.pool[(i + t) % plan.pool.length],
-      );
-      consider(mutate(seq, positions, targets), plan.rationale);
-    }
+  const result = suggestRedesignsPareto(seq, { limit });
+  const ordered: Suggestion[] = [];
+  if (result.picks.conservative) ordered.push(result.picks.conservative);
+  if (result.picks.balanced) ordered.push(result.picks.balanced);
+  if (result.picks.aggressive) ordered.push(result.picks.aggressive);
+  for (const s of result.frontier) {
+    if (!ordered.some((o) => o.sequence === s.sequence)) ordered.push(s);
   }
-
-  // Point-scan top booster AAs at weakest sites for extra diversity
-  const weak = pickWeakPositions(seq, baseSS, Math.min(6, seq.length));
-  for (const pos of weak) {
-    for (const aa of ["W", "Y", "R", "H", "C", "S"] as AA[]) {
-      if (seq[pos] === aa) continue;
-      const next = [...seq];
-      next[pos] = aa;
-      consider(next, `Point swap at site ${pos + 1} toward FR-favorable chemistry.`);
-    }
-  }
-
-  // Deduplicate by sequence, keep best
-  const bySeq = new Map<string, Suggestion>();
-  for (const c of candidates) {
-    const prev = bySeq.get(c.sequence);
-    if (!prev || c.score > prev.score) bySeq.set(c.sequence, c);
-  }
-
-  return [...bySeq.values()]
-    .sort((a, b) => {
-      // Prefer score gain, then higher SS identity, then lower RMSD
-      if (b.deltaScore !== a.deltaScore) return b.deltaScore - a.deltaScore;
-      if (b.ssIdentity !== a.ssIdentity) return b.ssIdentity - a.ssIdentity;
-      return a.approxRmsd - b.approxRmsd;
-    })
-    .slice(0, limit);
+  return ordered.slice(0, limit);
 }
 
 export function sequenceDiff(

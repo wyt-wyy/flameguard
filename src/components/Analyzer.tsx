@@ -313,7 +313,10 @@ export function Analyzer() {
             <header className="panel-header-row">
               <div>
                 <h3>Fire-retardant analysis</h3>
-                <p>Chemistry-based heuristic score with factor breakdown.</p>
+                <p>
+                  Pyrolysis / intumescent chemistry with biophysics gates, UQ, and
+                  mode badges (zero-GPU Tier-1 offline by default).
+                </p>
               </div>
               <ExportBar
                 sequence={sanitized.sequence}
@@ -374,10 +377,10 @@ export function Analyzer() {
 
           <article className="panel panel-redesign">
             <header>
-              <h3>Constrained redesign</h3>
+              <h3>Pareto redesign</h3>
               <p>
-                Improve the FR score while preserving structural similarity
-                metrics. Compare opens a side-by-side structure view.
+                NSGA-II style frontier: FR chemistry · developability · minimal
+                edits. Compare opens a side-by-side structure view.
               </p>
             </header>
             <RedesignPanel

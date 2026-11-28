@@ -7,7 +7,6 @@ type Props = {
   baseScore: number;
   suggestions: Suggestion[];
   onApply: (sequence: string) => void;
-  /** Open side-by-side structure compare without replacing the analyzer input. */
   onCompare?: (sequence: string) => void;
 };
 
@@ -49,9 +48,9 @@ export function RedesignPanel({
     return (
       <div className="redesign-empty">
         <p>
-          No constrained improvements found under current similarity limits
-          (SS identity ≥ 65%, rough RMSD ≤ 7.5 Å, composition distance ≤ 0.65).
-          Try a longer or more diverse sequence.
+          No non-dominated improvements found under biophysics hard gates
+          (solubility / aggregation, max Cys additions) and SS-breaker /
+          buried-core blocks. Try override in CLI or a longer sequence.
         </p>
       </div>
     );
@@ -60,64 +59,68 @@ export function RedesignPanel({
   return (
     <div className="redesign-panel">
       <p className="redesign-intro">
-        Suggestions raise the heuristic FR score while keeping secondary-structure
-        identity and a rough Cα RMSD close to the original. Mutations use
-        position-indexed WT→mut labels (e.g. A12W).
+        Multi-objective Pareto redesign (NSGA-II style, CPU): maximize FR
+        chemistry and developability while minimizing edits. Hard constraints
+        block poor solubility / excess Cys. Labels: conservative · balanced ·
+        aggressive FR.
       </p>
       <ul className="suggestion-list">
         {suggestions.map((s, idx) => (
           <li key={s.id} className="suggestion">
             <div className="suggestion-top">
-              <span className="sg-index">Rank #{idx + 1}</span>
+              <span className="sg-index">
+                {s.profile
+                  ? s.profile.charAt(0).toUpperCase() + s.profile.slice(1)
+                  : `Rank #${idx + 1}`}
+              </span>
               <span className="sg-scores">
                 {baseScore} → <strong>{s.score}</strong>
-                <em className="delta">+{s.deltaScore}</em>
+                <em className="delta">
+                  {s.deltaScore >= 0 ? "+" : ""}
+                  {s.deltaScore}
+                </em>
               </span>
             </div>
             <DiffSeq original={original} next={s.sequence} />
             <div className="sg-metrics">
+              <span>Edits {s.mutations.length}</span>
+              <span>Developability {s.developability}</span>
               <span>SS identity {(s.ssIdentity * 100).toFixed(0)}%</span>
               <span>Rough RMSD {s.approxRmsd.toFixed(2)} Å</span>
-              <span>Comp. distance {s.compositionDistance.toFixed(3)}</span>
-              <span>{s.mutations.length} mutation(s)</span>
             </div>
-            <p className="sg-rationale">{s.rationale}</p>
-            <div className="mutation-chips">
+            <p className="sg-rationale">{s.tradeoff || s.rationale}</p>
+            <div className="sg-mutations">
               {s.mutations.map((m) => (
-                <span
-                  key={`${m.index}-${m.to}`}
-                  className="chip"
-                  title={`Residue ${m.index + 1}: ${m.from} → ${m.to}`}
-                >
+                <span key={`${m.index}-${m.to}`} className="mut-chip">
                   {m.from}
                   {m.index + 1}
                   {m.to}
                 </span>
               ))}
-            </div>
-            <div className="sg-actions">
-              <button
-                type="button"
-                className="btn-apply"
-                onClick={() => onApply(s.sequence)}
-              >
-                Apply to analyzer
-              </button>
-              {onCompare ? (
-                <button
-                  type="button"
-                  className="chip-btn"
-                  onClick={() => onCompare(s.sequence)}
-                >
-                  Compare structures
-                </button>
-              ) : null}
               <button
                 type="button"
                 className="chip-btn"
                 onClick={() => copyMutations(s)}
               >
                 Copy mutations
+              </button>
+            </div>
+            <div className="sg-actions">
+              {onCompare && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => onCompare(s.sequence)}
+                >
+                  Compare structures
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-apply"
+                onClick={() => onApply(s.sequence)}
+              >
+                Apply
               </button>
             </div>
           </li>

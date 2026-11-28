@@ -4,57 +4,39 @@ import { MODEL_TABLE_HASH, MODEL_VERSION, PROVENANCE } from "@/lib/version";
 
 const FACTORS = [
   {
-    name: "Aromatic / char precursors",
+    name: "Char-forming potential",
     weight: "22%",
     detail:
-      "F, Y, W, H weighted aromatic propensity. Char-forming rings are classic condensed-phase FR motifs in polymer chemistry.",
+      "Intumescent CFP from aromatic fraction, char index, Cys crosslinking, and aromatic mass % — TGA char correlate.",
   },
   {
-    name: "Nitrogen-rich dilution",
-    weight: "20%",
+    name: "Gas-phase dilution (N)",
+    weight: "18%",
     detail:
-      "R, K, H, N, Q, W. Nitrogen content as a gas-phase dilution / inert-release analog (heuristic, not measured NOx).",
+      "Exact elemental N mass % (peptide-bond water accounting) as flame-zone dilution proxy; molar N/C reported.",
   },
   {
-    name: "Char-forming potential",
-    weight: "20%",
+    name: "Condensed-phase acid / catalyst",
+    weight: "15%",
     detail:
-      "Mean residue char index from fixed propensity tables (see table hash below).",
+      "Native D/E acids, poly-S/T dehydration, CK2 S/T-X-X-D/E motifs; PTM phosphorylation only if marked.",
   },
   {
-    name: "Charge balance",
-    weight: "12%",
+    name: "Supporting chemistry",
+    weight: "45%",
     detail:
-      "Mild net charge for solubility vs packing; extreme charge density is penalized.",
-  },
-  {
-    name: "Hydrophobic packing",
-    weight: "10%",
-    detail:
-      "Mean Kyte–Doolittle hydrophobicity; moderate values preferred for cohesive films.",
-  },
-  {
-    name: "Crosslink / dehydrate",
-    weight: "10%",
-    detail:
-      "Cys (disulfide), Ser/Thr (dehydration), Pro (rigidity) cues for cured networks.",
-  },
-  {
-    name: "Chain length fitness",
-    weight: "6%",
-    detail:
-      "Preferred window ≈ 20–80 aa; exploratory 12–200 (analyzer capacity); outside that is flagged out-of-regime.",
+      "Aromatic window, N-rich motifs, charge, hydrophobicity, crosslink cues, length (see /score for split).",
   },
 ];
 
 const LIMITS = [
   {
     claim: "What FlameGuard is",
-    text: "A transparent, client-side residue-chemistry heuristic for exploratory fire-retardant peptide / protein design, with local secondary-structure and rough Cα fold views, plus constrained redesign.",
+    text: "A transparent, zero-GPU, client-side pyrolysis / polymer-chemistry model for exploratory FR peptide design — with Tier-1 biophysics, Monte Carlo UQ, Pareto redesign, and wet-lab export (design cards, codon DNA).",
   },
   {
     claim: "What it is not",
-    text: "Not LOI, UL-94, TGA, cone calorimetry, burnt-net assay data, AlphaFold, crystallography, or a trained ML thermostability model (Tm / ΔG / ΔΔG).",
+    text: "Not LOI, UL-94, TGA, cone calorimetry, burnt-net assay data, AlphaFold, crystallography, or a GPU ML thermostability model. Optional ESM-2 CPU / structure APIs are never required.",
   },
   {
     claim: "Trusted length regime",

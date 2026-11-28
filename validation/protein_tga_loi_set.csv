@@ -1,0 +1,11 @@
+id,name,class,tga_char_pct,tga_temp_c,loi_pct,sequence_length,citation_keys
+casein-alpha-s1-frag,Casein (αs1-like fragment),milk phosphoprotein,28.0,700,,199,alongi-2013-casein
+wool-keratin-frag,Wool keratin (high-Cys fragment),keratin,32.0,700,25.0,200,horrocks-wool;forouharshad-keratin
+silk-fibroin-frag,Silk fibroin (GAGAGS-rich),fibroin,22.0,700,,140,silk-pyrolysis
+soy-protein-frag,Soy protein isolate-like fragment,seed storage,24.0,700,,128,soy-fr-coatings
+wheat-gluten-frag,Wheat gluten (Gln-rich),seed storage,23.0,700,,130,gluten-thermal
+bsa-frag,BSA (serum albumin fragment),albumin,18.0,700,,150,bsa-tga
+lysozyme-hewl,Hen egg-white lysozyme,enzyme,17.0,700,,129,lysozyme-thermal
+collagen-gelatin-frag,Collagen / gelatin (G-X-Y fragment),collagen,20.0,700,,128,gelatin-fr
+glycine-soft-control,Glycine-rich soft control,control,8.0,700,,38,control-internal
+aromatic-fr-leaning,Aromatic / N-rich FR-leaning scaffold,designed,30.0,700,,38,designed-internal

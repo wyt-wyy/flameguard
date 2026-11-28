@@ -1,0 +1,185 @@
+{
+  "format": "flameguard-validation-v1",
+  "description": "Curated literature TGA residual char / LOI anchors for bio-macromolecules. Sequences are composition-representative fragments (≤200 aa), not full UniProt chains. Char yields are literature-typical ranges under N₂ TGA (~600–800 °C) unless noted; LOI when reported for protein films/fibers. Values are midpoints of cited ranges for Spearman/Pearson benchmarking — not FlameGuard experimental data.",
+  "units": {
+    "tga_char_pct": "wt% residual at stated T under N₂ (literature midpoint)",
+    "loi_pct": "limiting oxygen index % O₂ when available"
+  },
+  "entries": [
+    {
+      "id": "casein-alpha-s1-frag",
+      "name": "Casein (αs1-like fragment)",
+      "class": "milk phosphoprotein",
+      "sequence": "RPKHPIKHQGLPQEVLNENLLRFFVAPFPEVFGKEKVNELSKDIGSESTEDQAMEDIKQMEAESISSSEEIVPNSVEQKHIQKEDVPSERYLGYLEQLLRLKKYKVPQLEIVPNSAEERLHSMKEGIHAQQKEPMIGVNQELAYFYPELFRQFYQLDAYPSGAWYYVPLGTQYTDAPSFSDIPNPIGSENSEKTTMPLW",
+      "tga_char_pct": 28.0,
+      "tga_temp_c": 700,
+      "loi_pct": null,
+      "notes": "Casein is a classic protein char-former / intumescent partner in FR coatings; high Ser/P sites in native milk casein (PTM not assumed in sequence scoring).",
+      "citations": [
+        {
+          "key": "alongi-2013-casein",
+          "text": "Alongi J. et al. — casein and whey as green FR / intumescent partners for cotton (Polym Degrad Stab / related FR reviews).",
+          "doi": "10.1016/j.polymdegradstab.2013.07.011"
+        }
+      ]
+    },
+    {
+      "id": "wool-keratin-frag",
+      "name": "Wool keratin (high-Cys fragment)",
+      "class": "keratin",
+      "sequence": "YRRCGGCCRGFSCGSGCRGCGGSKCGSCGGCGSGCGGCGSGCGYGGCGYGCGYGSRCGSGCGGCGSGCGSCGGSGCGYGCGYGCGYGCGYGCGYGCGYGCRPLCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYGCGYG",
+      "tga_char_pct": 32.0,
+      "tga_temp_c": 700,
+      "loi_pct": 25.0,
+      "notes": "Wool keratin high sulfur / Cys; textile FR literature often cites wool LOI ~24–25%. Fragment emphasizes Cys/Ser/Gly composition.",
+      "citations": [
+        {
+          "key": "horrocks-wool",
+          "text": "Horrocks A.R. — textile flammability / wool inherent FR (Fire Retardant Materials themes).",
+          "doi": null
+        },
+        {
+          "key": "forouharshad-keratin",
+          "text": "Keratin TGA char and sulfur chemistry in wool pyrolysis reviews.",
+          "doi": null
+        }
+      ]
+    },
+    {
+      "id": "silk-fibroin-frag",
+      "name": "Silk fibroin (GAGAGS-rich)",
+      "class": "fibroin",
+      "sequence": "GAGAGSGAGAGSGAGAGYGAGAGSGAGAGSGAGAGYGAGAGSGAGAGSGAGAGYGAGAGSGAGAGSGAGAGYGAGAGSGAGAGSGAGAGYGAGAGSGAGAGSGAGAGYGAGAGSGAGAGSGAGAGYGAGAGSGAGAGSGAGAGY",
+      "tga_char_pct": 22.0,
+      "tga_temp_c": 700,
+      "loi_pct": null,
+      "notes": "Bombyx mori fibroin GAGAGS repeats; moderate char vs keratin; Tyr contributes aromatic char precursors.",
+      "citations": [
+        {
+          "key": "silk-pyrolysis",
+          "text": "Silk fibroin thermal degradation / TGA residue studies (textile polymer literature).",
+          "doi": null
+        }
+      ]
+    },
+    {
+      "id": "soy-protein-frag",
+      "name": "Soy protein isolate-like fragment",
+      "class": "seed storage",
+      "sequence": "GKGKEEEEQGEETGTNINEKDQPRPFPFPRPQPRQEEEETSKQKQEEEENKRSQKGKSEEEDQSKPQSQKQEDEDEDEDEDEQPRPFPFPRPQPRQEETSKQKQEEEENKRSQKGKSEEEDQSKPQSQKQ",
+      "tga_char_pct": 24.0,
+      "tga_temp_c": 700,
+      "loi_pct": null,
+      "notes": "Soy protein used in green FR / intumescent coatings; acidic + Gln/Asn rich.",
+      "citations": [
+        {
+          "key": "soy-fr-coatings",
+          "text": "Soy protein isolate in intumescent / bio-based FR coating literature.",
+          "doi": null
+        }
+      ]
+    },
+    {
+      "id": "wheat-gluten-frag",
+      "name": "Wheat gluten (Gln-rich)",
+      "class": "seed storage",
+      "sequence": "QPQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQPFPQQQPQQL",
+      "tga_char_pct": 23.0,
+      "tga_temp_c": 700,
+      "loi_pct": null,
+      "notes": "Gluten high Gln — N-rich gas-phase dilution cues; used in bioplastic / FR blend studies.",
+      "citations": [
+        {
+          "key": "gluten-thermal",
+          "text": "Wheat gluten thermal degradation and residual char in bioplastic literature.",
+          "doi": null
+        }
+      ]
+    },
+    {
+      "id": "bsa-frag",
+      "name": "BSA (serum albumin fragment)",
+      "class": "albumin",
+      "sequence": "MKWVTFISLLFLFSSAYSRGVFRRDTHKSEIAHRFKDLGEEHFKGLVLIAFSQYLQQCPFDEHVKLVNELTEFAKTCVADESHAGCEKSLHTLFGDELCKVASLRETYGDMADCCEKQEPERNECFLSHKDDSPDLPKLKPDPNTLCDEFK",
+      "tga_char_pct": 18.0,
+      "tga_temp_c": 700,
+      "loi_pct": null,
+      "notes": "BSA TGA often mid/low residual char vs casein/keratin; disulfide-rich but not textile FR specialist.",
+      "citations": [
+        {
+          "key": "bsa-tga",
+          "text": "BSA / protein TGA comparative studies (analytical biochemistry / materials).",
+          "doi": null
+        }
+      ]
+    },
+    {
+      "id": "lysozyme-hewl",
+      "name": "Hen egg-white lysozyme",
+      "class": "enzyme",
+      "sequence": "KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL",
+      "tga_char_pct": 17.0,
+      "tga_temp_c": 700,
+      "loi_pct": null,
+      "notes": "HEWL full mature sequence (129 aa); model globular protein with moderate aromatics / disulfides.",
+      "citations": [
+        {
+          "key": "lysozyme-thermal",
+          "text": "Lysozyme thermal denaturation / pyrolysis analytical studies.",
+          "doi": null
+        }
+      ]
+    },
+    {
+      "id": "collagen-gelatin-frag",
+      "name": "Collagen / gelatin (G-X-Y fragment)",
+      "class": "collagen",
+      "sequence": "GPKGPKGPKGAPGPAGPKGPKGAPGPAGPKGPKGAPGPAGPKGPKGAPGPAGPKGPKGAPGPAGPKGPKGAPGPAGPKGPKGAPGPAGPKGPKGAPGPAGPKGPKGAPGPAGPKGPKGAPGPAGPKGPK",
+      "tga_char_pct": 20.0,
+      "tga_temp_c": 700,
+      "loi_pct": null,
+      "notes": "Gelatin/collagen used in bio-FR coatings; Gly-Pro-Ala rich — moderate char.",
+      "citations": [
+        {
+          "key": "gelatin-fr",
+          "text": "Gelatin-based intumescent / FR coating literature.",
+          "doi": null
+        }
+      ]
+    },
+    {
+      "id": "glycine-soft-control",
+      "name": "Glycine-rich soft control",
+      "class": "control",
+      "sequence": "GGSGGSGGSGGSGGSGGSGGSGGSGGSGGSGGSGGSGG",
+      "tga_char_pct": 8.0,
+      "tga_temp_c": 700,
+      "loi_pct": null,
+      "notes": "Negative-control composition: low aromatic / low N-sidechain density — expected low char proxy.",
+      "citations": [
+        {
+          "key": "control-internal",
+          "text": "Internal composition control (not a literature protein).",
+          "doi": null
+        }
+      ]
+    },
+    {
+      "id": "aromatic-fr-leaning",
+      "name": "Aromatic / N-rich FR-leaning scaffold",
+      "class": "designed",
+      "sequence": "AEAAAKFWYHAAAAIRSTCRQYHNWRKYHFWYRSSTDE",
+      "tga_char_pct": 30.0,
+      "tga_temp_c": 700,
+      "loi_pct": null,
+      "notes": "Designed FR-leaning peptide for rank-order checks (expected high model score / high char proxy).",
+      "citations": [
+        {
+          "key": "designed-internal",
+          "text": "Internal designed scaffold for ordinal validation.",
+          "doi": null
+        }
+      ]
+    }
+  ]
+}

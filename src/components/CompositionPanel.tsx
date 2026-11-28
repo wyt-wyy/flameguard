@@ -53,12 +53,19 @@ export function CompositionPanel({ residues }: Props) {
             {comp.nitrogenRichMassPercent.toFixed(1)}%
           </span>
         </div>
+        <div>
+          <span className="stat-label">Molar N/C</span>
+          <span className="stat-value">{comp.molarNC.toFixed(3)}</span>
+        </div>
+        <div>
+          <span className="stat-label">Molar S/C</span>
+          <span className="stat-value">{comp.molarSC.toFixed(4)}</span>
+        </div>
       </div>
 
       <p className="fine-print">
-        Elemental tallies use standard residue formulas (dehydrated) plus terminal
-        H₂O. Intended as a composition view for FR chemistry discussion — not
-        elemental analysis (EA) or TGA residue.
+        Exact mass % from mid-chain residue formulas + terminal H₂O (peptide-bond
+        water accounting) with CIAAW atomic weights. Not wet-lab EA or TGA residue.
       </p>
     </div>
   );

@@ -1,12 +1,16 @@
 {
   "name": "flameguard",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "tsx --test src/lib/__tests__/chemistry.test.ts",
+    "benchmarks": "python3 run_benchmarks.py",
+    "benchmarks:smoke": "tsx benchmarks/smoke_test.ts",
+    "cli": "tsx scripts/cli.ts"
   },
   "dependencies": {
     "3dmol": "^2.5.5",
@@ -23,6 +27,7 @@
     "eslint-config-next": "^16.4.6",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
+    "tsx": "^4.19.2",
     "typescript": "^5"
   }
 }

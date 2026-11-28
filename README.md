@@ -1,20 +1,19 @@
 # FlameGuard
 
-Heuristic fire-retardant peptide / protein design workspace.
+Zero-GPU fire-retardant peptide / protein design workspace — pyrolysis chemistry, biophysics gates, Pareto redesign, empirical benchmarks, wet-lab export.
 
-**Live:** https://flameguard.apps.grok.bot · **License:** Apache-2.0 · **Version:** 0.2.3
+**Live:** https://flameguard.apps.grok.bot · **License:** Apache-2.0 · **Version:** 0.3.0 · **Model:** `fr-pyrolysis-v2.0`
 
 ## Features
 
-- **Fire-retardant analysis** — paste protein (or DNA → longest ORF, up to **200 aa** capacity); get overall score, grade, **regime / reliability flag**, factor breakdown, and interpretation (research heuristic, not wet-lab data). Preferred length window ≈ 20–80 aa; longer sequences through 200 remain Exploratory rather than rejected.
-- **Score mechanism** — dedicated `/score` page with pipeline, formula, factor weights, scientific rationale, why-that-weight, honest literature themes, and inline SVG diagrams per factor.
-- **Composition** — elemental C/H/N/O/S estimate plus aromatic / N-rich mass share.
-- **2D + 3D structure** — AlphaFold-inspired fixed 2D schematic (local confidence proxy; zoom disabled), temperature stability slider (heuristic, not MD), original vs modified compare, plus interactive Cα viewer (3Dmol.js with canvas ribbon fallback; offline-capable).
-- **Constrained redesign** — suggestions that raise the FR score under SS identity / rough RMSD / composition limits; apply or compare side-by-side; copy WT→mut labels.
-- **Exports** — one-click FASTA, rough Cα PDB, and JSON score bundle (with provenance).
-- **Local history** — save / reopen / pin / delete runs in browser `localStorage` (no accounts).
-- **Science & limits** — in-app trusted regimes, factor definitions, packaging / provenance.
-- **Wet-lab block** — empty results table + schema sample ready for real assays (external literature cited separately).
+- **Pyrolysis FR model** — exact elemental mass % (C/H/N/O/S) with peptide-bond water accounting; intumescent sub-scores (char-forming, gas-phase N dilution, condensed-phase acid/catalyst with CK2 vs PTM-P distinction); raw metrics + normalized scores.
+- **Tier-1 biophysics (always on, offline)** — GRAVY, KD windows, pI/charge pH 7, instability index, unpaired Cys / hydrophobic-patch penalties; buried-core / SS-breaker mutation blocks.
+- **Tier-2 optional** — small ESM-2 CPU or ESMFold/Atlas API adapters (never required; mode badge on every result).
+- **Pareto redesign (CPU NSGA-II)** — FR chemistry · developability · minimal edits; conservative / balanced / aggressive picks with trade-off text.
+- **UQ** — High/Medium/Low confidence + Monte Carlo sensitivity intervals.
+- **Benchmarks** — curated TGA/LOI literature set; Spearman / Pearson / RMSE + calibration plot.
+- **Wet-lab export** — codon-optimized DNA (E. coli / Pichia), Design Card JSON/Markdown, FASTA/CSV; CLI + `POST /api/screen`.
+- **Structure / UX** — 2D+3D local views, temperature schematic, composition panel, transparent `/score` page.
 
 ## Run locally
 
@@ -23,18 +22,28 @@ npm install
 npm run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
-
-## Build
+## Tests & benchmarks
 
 ```bash
-npm run build && npm start
+npm test
+npm run benchmarks:smoke
+python3 run_benchmarks.py
 ```
 
-## Reproducing the heuristic
+## CLI / API
 
-See [docs/HEURISTIC.md](docs/HEURISTIC.md) or the in-app [/score](http://127.0.0.1:3000/score) page. Propensity tables live in `src/lib/aminoAcids.ts`; scoring in `src/lib/fireScore.ts`.
+```bash
+npx tsx scripts/cli.ts screen path/to/seqs.fasta --json
+npx tsx scripts/cli.ts design AEAAAKFWYHAAAAIRSTCRQYHN --host=ecoli
+# POST /api/screen  { "fasta": ">a\\nAEAAA..." }
+```
+
+## Docs
+
+- [MODEL_CARD.md](MODEL_CARD.md) — equations, assumptions, limits
+- [docs/HEURISTIC.md](docs/HEURISTIC.md) — reproduction pipeline
+- In-app [/score](/score) — factor weights + diagrams
 
 ## Model limitations
 
-Scores are chemistry analogs (aromatics, N-rich residues, char propensity, charge, hydrophobicity, Ser/Thr/Cys/Pro cues, length). Structures are propensity-based placeholders, not AlphaFold or crystallography. Do not treat outputs as LOI / UL-94 / cone-calorimetry / burnt-net results.
+Not LOI / UL-94 / cone / burnt-net / AlphaFold. Core works 100% offline without GPU. Validate wet-lab before materials claims.

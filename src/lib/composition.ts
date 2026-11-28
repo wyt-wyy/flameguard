@@ -1,7 +1,14 @@
 import { AA_PROPS, type AA } from "./aminoAcids";
 
-/** Approximate elemental counts per residue (standard residue formula, dehydrated). */
-const ELEMENTAL: Record<
+/**
+ * Exact mid-chain residue elemental formulas (peptide unit after H₂O loss).
+ * Free AA − H₂O condensation: each peptide bond removes H₂O; termini restore
+ * +H (N-term) + OH (C-term) ≡ +H₂O once for the whole chain.
+ *
+ * Refs: IUPAC atomic weights (CIAAW); protein elemental analysis practice
+ * (e.g. Rouilly & Rigal, 2002 — protein pyrolysis / composition).
+ */
+export const RESIDUE_ELEMENTAL: Record<
   AA,
   { C: number; H: number; N: number; O: number; S: number }
 > = {
@@ -27,45 +34,69 @@ const ELEMENTAL: Record<
   Y: { C: 9, H: 9, N: 1, O: 2, S: 0 },
 };
 
+/** CIAAW standard atomic weights (dimensionless). */
+export const ATOM_MASS = {
+  C: 12.011,
+  H: 1.00794,
+  N: 14.0067,
+  O: 15.999,
+  S: 32.065,
+} as const;
+
+export const H2O_MASS = 2 * ATOM_MASS.H + ATOM_MASS.O;
+
 export type ElementalComposition = {
   counts: { C: number; H: number; N: number; O: number; S: number };
   atomPercent: { C: number; H: number; N: number; O: number; S: number };
+  /** Elemental mass percent of the intact peptide (residue units + terminal H₂O). */
   massPercent: { C: number; H: number; N: number; O: number; S: number };
+  /** Molar N/C and S/C (atom ratios) — common pyrolysis / EA correlates. */
+  molarNC: number;
+  molarSC: number;
   aromaticMassPercent: number;
   nitrogenRichMassPercent: number;
   totalMass: number;
   formula: string;
 };
 
-const ATOM_MASS = { C: 12.011, H: 1.008, N: 14.007, O: 15.999, S: 32.06 };
-
+/**
+ * Exact elemental mass % from AA sequence with peptide-bond water accounting.
+ *
+ * Method: sum mid-chain residue formulas, then add terminal H₂O (+2 H, +1 O).
+ * Equivalent to summing free-AA formulas and subtracting (n−1)×H₂O.
+ */
 export function elementalComposition(seq: AA[]): ElementalComposition {
   const counts = { C: 0, H: 0, N: 0, O: 0, S: 0 };
-  // Peptide bond water loss: each residue beyond first removes H2O from termini tally;
-  // residue formulas above are already residue (dehydrated) form.
   let aromaticMass = 0;
   let nRichMass = 0;
-  let totalMass = 0;
+  let residueMassSum = 0;
 
   for (const aa of seq) {
-    const e = ELEMENTAL[aa];
+    const e = RESIDUE_ELEMENTAL[aa];
     counts.C += e.C;
     counts.H += e.H;
     counts.N += e.N;
     counts.O += e.O;
     counts.S += e.S;
     const m = AA_PROPS[aa].mass;
-    totalMass += m;
+    residueMassSum += m;
     if (AA_PROPS[aa].aromatic > 0) aromaticMass += m * AA_PROPS[aa].aromatic;
     if (AA_PROPS[aa].nitrogenRich > 0)
       nRichMass += m * AA_PROPS[aa].nitrogenRich;
   }
-  // N- and C-termini: +H +OH relative to pure residue units
+
+  // Termini: +H (N) + OH (C) relative to pure residue units
   if (seq.length > 0) {
     counts.H += 2;
     counts.O += 1;
-    totalMass += 18.015; // approx water for termini
   }
+
+  const totalMass =
+    counts.C * ATOM_MASS.C +
+    counts.H * ATOM_MASS.H +
+    counts.N * ATOM_MASS.N +
+    counts.O * ATOM_MASS.O +
+    counts.S * ATOM_MASS.S;
 
   const totalAtoms =
     counts.C + counts.H + counts.N + counts.O + counts.S || 1;
@@ -78,19 +109,13 @@ export function elementalComposition(seq: AA[]): ElementalComposition {
     S: (counts.S / totalAtoms) * 100,
   };
 
-  const massC = counts.C * ATOM_MASS.C;
-  const massH = counts.H * ATOM_MASS.H;
-  const massN = counts.N * ATOM_MASS.N;
-  const massO = counts.O * ATOM_MASS.O;
-  const massS = counts.S * ATOM_MASS.S;
-  const massSum = massC + massH + massN + massO + massS || 1;
-
+  const massSum = totalMass || 1;
   const massPercent = {
-    C: (massC / massSum) * 100,
-    H: (massH / massSum) * 100,
-    N: (massN / massSum) * 100,
-    O: (massO / massSum) * 100,
-    S: (massS / massSum) * 100,
+    C: ((counts.C * ATOM_MASS.C) / massSum) * 100,
+    H: ((counts.H * ATOM_MASS.H) / massSum) * 100,
+    N: ((counts.N * ATOM_MASS.N) / massSum) * 100,
+    O: ((counts.O * ATOM_MASS.O) / massSum) * 100,
+    S: ((counts.S * ATOM_MASS.S) / massSum) * 100,
   };
 
   const parts: string[] = [];
@@ -100,12 +125,16 @@ export function elementalComposition(seq: AA[]): ElementalComposition {
   if (counts.O) parts.push(`O${counts.O}`);
   if (counts.S) parts.push(`S${counts.S}`);
 
+  const massForFrac = residueMassSum + (seq.length > 0 ? H2O_MASS : 0) || 1;
+
   return {
     counts,
     atomPercent,
     massPercent,
-    aromaticMassPercent: totalMass ? (aromaticMass / totalMass) * 100 : 0,
-    nitrogenRichMassPercent: totalMass ? (nRichMass / totalMass) * 100 : 0,
+    molarNC: counts.C > 0 ? counts.N / counts.C : 0,
+    molarSC: counts.C > 0 ? counts.S / counts.C : 0,
+    aromaticMassPercent: (aromaticMass / massForFrac) * 100,
+    nitrogenRichMassPercent: (nRichMass / massForFrac) * 100,
     totalMass,
     formula: parts.join(""),
   };
