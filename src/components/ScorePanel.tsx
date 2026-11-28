@@ -58,7 +58,8 @@ export function ScorePanel({ analysis }: Props) {
       </div>
 
       <p className="model-disclaimer" role="note">
-        {analysis.modelNote} Model <code>{analysis.modelVersion}</code>.
+        {analysis.modelNote} Model <code>{analysis.modelVersion}</code>.{" "}
+        <a href="/score">How the score is calculated</a>.
       </p>
 
       <div className="factor-list">
