@@ -1,5 +1,6 @@
 import { Analyzer } from "@/components/Analyzer";
 import { ScienceNotes } from "@/components/ScienceNotes";
+import { TopNav } from "@/components/TopNav";
 import { WetLabPanel } from "@/components/WetLabPanel";
 import { APP_VERSION, LICENSE, REPO_URL } from "@/lib/version";
 
@@ -13,20 +14,7 @@ export default function Home() {
       </div>
 
       <header className="hero">
-        <nav className="topnav">
-          <span className="nav-brand">FlameGuard</span>
-          <div className="nav-links">
-            <a href="#workspace" className="nav-cta">
-              Open workspace
-            </a>
-            <a href="#science" className="nav-cta">
-              Science
-            </a>
-            <a href="#wetlab" className="nav-cta">
-              Wet-lab
-            </a>
-          </div>
-        </nav>
+        <TopNav active="home" />
 
         <div className="hero-copy">
           <p className="brand-mark">FlameGuard</p>
@@ -39,8 +27,8 @@ export default function Home() {
             <a href="#workspace" className="btn-primary">
               Analyze a sequence
             </a>
-            <a href="#science" className="btn-ghost">
-              How the model works
+            <a href="/score" className="btn-ghost">
+              How the score works
             </a>
           </div>
         </div>

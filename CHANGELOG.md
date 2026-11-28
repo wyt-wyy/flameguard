@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 — Structure UX + score mechanism
+
+- **3D viewer**: taller stage, init only after host has size (no `display:none` collapse), ResizeObserver, SS-colored stick/sphere backbone, orbit/zoom with spin pause, loading/empty/reset.
+- **2D schematic**: fixed viewport, CSS-transform zoom/pan (cursor-anchored, throttled wheel), tooltips + scale-aware labels, zoom state retained across light edits.
+- **Score mechanism** page at `/score` with pipeline, formula, factor weights, and chemistry rationale; nav + links from Science & analyzer.
+
 ## 0.2.1 — Sequence capacity 200 aa
 
 - Analyzer capacity raised to **200 residues** end-to-end (sanitize clamp, DNA ORF warning, UI meta).

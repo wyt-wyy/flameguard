@@ -77,7 +77,9 @@ export function ScienceNotes() {
       <p className="science-lede">
         FlameGuard scores fire-retardant chemistry analogs from sequence — openly,
         on-device, and with explicit regime flags. Read this before treating any
-        grade as a materials result.
+        grade as a materials result. For the full pipeline, formula, and
+        factor-by-factor chemistry rationale, see the{" "}
+        <a href="/score">Score mechanism</a> page.
       </p>
 
       <div className="science-block">
@@ -130,7 +132,8 @@ export function ScienceNotes() {
           <li>
             Reproduce: sanitize → residue tables → weighted factor scores →
             grade + regime flag. See <code>docs/HEURISTIC.md</code> in the
-            repository.
+            repository, or the in-app{" "}
+            <a href="/score">Score mechanism</a> walkthrough.
           </li>
         </ul>
       </div>
