@@ -20,9 +20,12 @@ export function FactorDiagram({
     case "aromatic":
       return <AromaticDiagram className={className} />;
     case "nitrogen":
+    case "gasDilution":
       return <NitrogenDiagram className={className} />;
     case "char":
       return <CharDiagram className={className} />;
+    case "acidCatalyst":
+      return <AcidCatalystDiagram className={className} />;
     case "charge":
       return <ChargeDiagram className={className} />;
     case "hydrophobic":
@@ -34,6 +37,58 @@ export function FactorDiagram({
     default:
       return null;
   }
+}
+
+function AcidCatalystDiagram({ className }: DiagramProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 360 160"
+      role="img"
+      aria-label="Acid and dehydration catalyzed char formation"
+    >
+      <title>Condensed-phase acid / catalyst schematic</title>
+      <rect width="360" height="160" fill={soft} />
+      <text x="24" y="36" fill={ink} fontSize="12">
+        D/E acids · poly-S/T · CK2
+      </text>
+      <circle cx="70" cy="88" r="22" fill="none" stroke={teal} strokeWidth="2" />
+      <text x="58" y="92" fill={teal} fontSize="14">
+        H+
+      </text>
+      <path
+        d="M100 88 L150 88"
+        stroke={ink}
+        strokeWidth="2"
+        markerEnd="url(#arr)"
+      />
+      <rect
+        x="160"
+        y="60"
+        width="70"
+        height="56"
+        rx="4"
+        fill="none"
+        stroke={copper}
+        strokeWidth="2"
+      />
+      <text x="170" y="92" fill={copper} fontSize="11">
+        dehydrate
+      </text>
+      <path d="M240 88 L290 88" stroke={ink} strokeWidth="2" />
+      <path
+        d="M290 50 L340 50 L340 126 L290 126 Z"
+        fill={ember}
+        opacity="0.55"
+      />
+      <text x="298" y="92" fill={ink} fontSize="11">
+        char
+      </text>
+      <text x="24" y="148" fill={mute} fontSize="10">
+        PTM phosphate credited only when explicitly marked
+      </text>
+    </svg>
+  );
 }
 
 function AromaticDiagram({ className }: DiagramProps) {

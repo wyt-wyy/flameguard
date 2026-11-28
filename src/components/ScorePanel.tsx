@@ -8,6 +8,10 @@ type Props = {
 
 export function ScorePanel({ analysis }: Props) {
   const regime = analysis.regime;
+  const uq = analysis.uncertainty;
+  const mode = analysis.computeMode;
+  const bp = analysis.biophysics;
+  const itu = analysis.intumescent;
 
   return (
     <div className="score-panel">
@@ -26,24 +30,43 @@ export function ScorePanel({ analysis }: Props) {
             </span>
           </div>
           <div>
-            <span className="stat-label">Aromatic wt.</span>
+            <span className="stat-label">N mass %</span>
             <span className="stat-value">
-              {(analysis.aromaticFraction * 100).toFixed(1)}%
+              {analysis.elemental.massPercent.N.toFixed(1)}%
             </span>
           </div>
           <div>
-            <span className="stat-label">N-rich wt.</span>
+            <span className="stat-label">Molar N/C</span>
             <span className="stat-value">
-              {(analysis.nitrogenFraction * 100).toFixed(1)}%
+              {analysis.elemental.molarNC.toFixed(3)}
             </span>
           </div>
           <div>
-            <span className="stat-label">Hydrophobicity</span>
-            <span className="stat-value">
-              {analysis.meanHydrophobicity.toFixed(2)}
-            </span>
+            <span className="stat-label">GRAVY</span>
+            <span className="stat-value">{bp.gravy.toFixed(2)}</span>
           </div>
         </div>
+      </div>
+
+      <div className="badge-row" aria-label="Mode and confidence">
+        <span className={`mode-badge mode-${mode.id}`} title={mode.detail}>
+          {mode.label}
+        </span>
+        <span
+          className={`uq-badge uq-${uq.tier.toLowerCase()}`}
+          title={uq.reasons.join(" ")}
+        >
+          Confidence {uq.tier}
+          <em>
+            MC {uq.mcLow}–{uq.mcHigh}
+          </em>
+        </span>
+        <span
+          className={`bp-badge bp-${bp.pass ? "pass" : "fail"}`}
+          title={bp.blockers.concat(bp.warnings).join(" ") || "Biophysics OK"}
+        >
+          Biophysics {bp.pass ? "pass" : "blocked"} · dev {bp.developability}
+        </span>
       </div>
 
       <div
@@ -62,6 +85,24 @@ export function ScorePanel({ analysis }: Props) {
         <a href="/score">How the score is calculated</a>.
       </p>
 
+      <div className="intumescent-grid" aria-label="Intumescent sub-scores">
+        <div className="itu-card">
+          <span className="stat-label">Char-forming</span>
+          <span className="stat-value">{itu.charForming.score}</span>
+          <p>{itu.charForming.detail}</p>
+        </div>
+        <div className="itu-card">
+          <span className="stat-label">Gas-phase dilution</span>
+          <span className="stat-value">{itu.gasDilution.score}</span>
+          <p>{itu.gasDilution.detail}</p>
+        </div>
+        <div className="itu-card">
+          <span className="stat-label">Acid / catalyst</span>
+          <span className="stat-value">{itu.acidCatalyst.score}</span>
+          <p>{itu.acidCatalyst.detail}</p>
+        </div>
+      </div>
+
       <div className="factor-list">
         {analysis.factors.map((f) => (
           <div key={f.key} className="factor-row">
@@ -75,7 +116,18 @@ export function ScorePanel({ analysis }: Props) {
                 style={{ width: `${Math.max(4, f.score)}%` }}
               />
             </div>
-            <p className="factor-detail">{f.detail}</p>
+            <p className="factor-detail">
+              {f.detail}
+              {f.raw !== undefined ? (
+                <>
+                  {" "}
+                  <span className="raw-metric">
+                    raw {typeof f.raw === "number" ? f.raw.toFixed(3) : f.raw}
+                    {f.rawUnit ? ` ${f.rawUnit}` : ""}
+                  </span>
+                </>
+              ) : null}
+            </p>
           </div>
         ))}
       </div>
@@ -85,6 +137,9 @@ export function ScorePanel({ analysis }: Props) {
         <ul>
           {analysis.interpretation.map((line) => (
             <li key={line}>{line}</li>
+          ))}
+          {uq.reasons.slice(0, 2).map((line) => (
+            <li key={line}>UQ: {line}</li>
           ))}
         </ul>
       </div>

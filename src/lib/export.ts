@@ -1,6 +1,13 @@
 import type { FireAnalysis } from "./fireScore";
 import type { RegimeFlag } from "./regime";
 import { PROVENANCE } from "./version";
+import {
+  buildDesignCard,
+  designCardToJson,
+  designCardToMarkdown,
+} from "./designCard";
+import type { AA } from "./aminoAcids";
+import { codonOptimize, dnaToFasta, type CodonHost } from "./codonOptimize";
 
 export function toFasta(sequence: string, header = "FlameGuard|sequence"): string {
   const clean = sequence.replace(/\s+/g, "").toUpperCase();
@@ -26,6 +33,11 @@ export function toScoreJson(opts: {
     length: opts.sequence.length,
     secondaryStructure: opts.ss ?? null,
     redesignApplied: opts.redesignApplied ?? false,
+    computeMode: opts.analysis.computeMode,
+    uncertainty: opts.analysis.uncertainty,
+    biophysics: opts.analysis.biophysics,
+    intumescent: opts.analysis.intumescent,
+    elemental: opts.analysis.elemental,
     regime: {
       level: opts.regime.level,
       label: opts.regime.label,
@@ -45,6 +57,45 @@ export function toScoreJson(opts: {
     },
   };
   return JSON.stringify(payload, null, 2);
+}
+
+export function toDesignCardExport(opts: {
+  sequence: string;
+  residues: AA[];
+  analysis: FireAnalysis;
+  host?: CodonHost;
+}): { json: string; markdown: string } {
+  const card = buildDesignCard(opts);
+  return {
+    json: designCardToJson(card),
+    markdown: designCardToMarkdown(card),
+  };
+}
+
+export function toCodonCsv(
+  residues: AA[],
+  host: CodonHost = "ecoli",
+  seed = 42,
+): string {
+  const result = codonOptimize(residues, host, { seed });
+  const rows = ["position,aa,codon"];
+  for (let i = 0; i < residues.length; i++) {
+    rows.push(`${i + 1},${residues[i]},${result.dna.slice(i * 3, i * 3 + 3)}`);
+  }
+  return rows.join("\n") + "\n";
+}
+
+export function toCodonFasta(
+  residues: AA[],
+  host: CodonHost = "ecoli",
+  header = "FlameGuard|codon",
+  seed = 42,
+): string {
+  const result = codonOptimize(residues, host, { seed });
+  return dnaToFasta(
+    result.dna,
+    `${header}|host=${host}|gc=${(result.gcOverall * 100).toFixed(1)}`,
+  );
 }
 
 export function downloadText(filename: string, content: string, mime: string) {

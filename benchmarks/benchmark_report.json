@@ -1,0 +1,104 @@
+{
+  "n": 10,
+  "spearman_rho": 0.46342324932251916,
+  "pearson_r": 0.592363227292663,
+  "rmse_calibrated_tga": 5.3781181427851985,
+  "linear_fit": {
+    "intercept": 3.301150226559777,
+    "slope": 0.36911815963750433
+  },
+  "rows": [
+    {
+      "id": "casein-alpha-s1-frag",
+      "name": "Casein (\u03b1s1-like fragment)",
+      "length": 199,
+      "tga_char_pct": 28.0,
+      "loi_pct": null,
+      "fr_proxy": 57,
+      "n_wt_pct": 16.156
+    },
+    {
+      "id": "wool-keratin-frag",
+      "name": "Wool keratin (high-Cys fragment)",
+      "length": 191,
+      "tga_char_pct": 32.0,
+      "loi_pct": 25.0,
+      "fr_proxy": 54,
+      "n_wt_pct": 16.613
+    },
+    {
+      "id": "silk-fibroin-frag",
+      "name": "Silk fibroin (GAGAGS-rich)",
+      "length": 144,
+      "tga_char_pct": 22.0,
+      "loi_pct": null,
+      "fr_proxy": 41,
+      "n_wt_pct": 19.704
+    },
+    {
+      "id": "soy-protein-frag",
+      "name": "Soy protein isolate-like fragment",
+      "length": 130,
+      "tga_char_pct": 24.0,
+      "loi_pct": null,
+      "fr_proxy": 51,
+      "n_wt_pct": 17.764
+    },
+    {
+      "id": "wheat-gluten-frag",
+      "name": "Wheat gluten (Gln-rich)",
+      "length": 130,
+      "tga_char_pct": 23.0,
+      "loi_pct": null,
+      "fr_proxy": 48,
+      "n_wt_pct": 18.145
+    },
+    {
+      "id": "bsa-frag",
+      "name": "BSA (serum albumin fragment)",
+      "length": 151,
+      "tga_char_pct": 18.0,
+      "loi_pct": null,
+      "fr_proxy": 59,
+      "n_wt_pct": 16.422
+    },
+    {
+      "id": "lysozyme-hewl",
+      "name": "Hen egg-white lysozyme",
+      "length": 129,
+      "tga_char_pct": 17.0,
+      "loi_pct": null,
+      "fr_proxy": 54,
+      "n_wt_pct": 18.887
+    },
+    {
+      "id": "collagen-gelatin-frag",
+      "name": "Collagen / gelatin (G-X-Y fragment)",
+      "length": 129,
+      "tga_char_pct": 20.0,
+      "loi_pct": null,
+      "fr_proxy": 37,
+      "n_wt_pct": 19.325
+    },
+    {
+      "id": "glycine-soft-control",
+      "name": "Glycine-rich soft control",
+      "length": 38,
+      "tga_char_pct": 8.0,
+      "loi_pct": null,
+      "fr_proxy": 37,
+      "n_wt_pct": 20.903
+    },
+    {
+      "id": "aromatic-fr-leaning",
+      "name": "Aromatic / N-rich FR-leaning scaffold",
+      "length": 38,
+      "tga_char_pct": 30.0,
+      "loi_pct": null,
+      "fr_proxy": 74,
+      "n_wt_pct": 18.855
+    }
+  ],
+  "calibration_plot": "benchmarks/calibration_plot.svg",
+  "notes": "FR proxy is the intumescent-weighted quick score (not full UI overall). RMSE is after linear calibration of proxy\u2192TGA units."
+}

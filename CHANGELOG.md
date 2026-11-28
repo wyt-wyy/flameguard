@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — Scientific rigor (pyrolysis FR, biophysics, Pareto, benchmarks)
+
+- **Pyrolysis / polymer-chemistry FR model** replaces heuristic-only tables: exact elemental mass % + molar N/C & S/C; intumescent sub-scores (char-forming, gas-phase N dilution, condensed-phase acid/catalyst with CK2 vs PTM phosphorylation distinction); raw metrics exposed.
+- **Tier-1 biophysics** always on (GRAVY, KD windows, pI, instability, Cys/patch gates; SS-breaker / buried-core blocks). **Tier-2** optional CPU/API stubs; mode badge on every result. Zero GPU.
+- **NSGA-II-style Pareto redesign** with conservative / balanced / aggressive FR picks, mutation breakdown, trade-off text; hard solubility / max-Cys constraints.
+- **UQ**: High/Medium/Low + Monte Carlo sensitivity intervals.
+- **Benchmarks**: `validation/protein_tga_loi_set.json` + `run_benchmarks.py` (Spearman, Pearson, RMSE, calibration SVG).
+- **Wet-lab**: codon optimize (E. coli / Pichia), Design Cards, CLI (`scripts/cli.ts`), `POST /api/screen`.
+- **Docs**: `MODEL_CARD.md`, updated `/score` + analyzer UI (sub-scores, UQ, badges). Tests for chemistry, gates, Pareto, benchmark smoke.
+
 ## 0.2.4 — Responsive layout (phone / tablet / desktop)
 
 - Mobile nav toggle (hamburger) under ~900px; larger touch targets on chips, CTAs, and history rows.

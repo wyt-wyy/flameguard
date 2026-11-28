@@ -699,6 +699,108 @@ textarea {
   letter-spacing: -0.03em;
 }
 
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+
+.mode-badge,
+.uq-badge,
+.bp-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--line);
+  background: rgba(26, 33, 43, 0.7);
+  color: var(--ink-dim);
+}
+
+.mode-badge {
+  border-color: rgba(61, 155, 143, 0.45);
+  color: var(--teal);
+}
+
+.uq-badge em {
+  font-style: normal;
+  opacity: 0.75;
+  margin-left: 0.35rem;
+}
+
+.uq-high {
+  border-color: rgba(61, 155, 143, 0.5);
+  color: var(--teal);
+}
+
+.uq-medium {
+  border-color: rgba(224, 138, 69, 0.5);
+  color: var(--copper);
+}
+
+.uq-low {
+  border-color: rgba(224, 90, 79, 0.5);
+  color: #e05a4f;
+}
+
+.bp-pass {
+  border-color: rgba(61, 155, 143, 0.4);
+}
+
+.bp-fail {
+  border-color: rgba(224, 90, 79, 0.5);
+  color: #e05a4f;
+}
+
+.intumescent-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.1rem 0 0.5rem;
+}
+
+.itu-card {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  background: rgba(18, 24, 32, 0.55);
+  min-width: 0;
+}
+
+.itu-card .stat-label {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+}
+
+.itu-card .stat-value {
+  display: block;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--ember);
+  margin: 0.2rem 0 0.35rem;
+}
+
+.itu-card p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-dim);
+  line-height: 1.35;
+}
+
+.raw-metric {
+  opacity: 0.7;
+  font-size: 0.85em;
+}
+
+@media (max-width: 800px) {
+  .intumescent-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .regime-flag {
   display: flex;
   flex-wrap: wrap;
