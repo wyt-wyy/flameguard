@@ -11,13 +11,21 @@ export type RegimeFlag = {
 };
 
 /**
- * Trusted length window for the FR peptide heuristic is ~20–80 aa.
- * Outside that the score remains computable but is flagged.
+ * Preferred / trusted length window for the FR peptide heuristic is ~20–80 aa.
+ * Analyzer capacity is 200 aa: lengths through 200 remain scoreable (exploratory
+ * above the sweet spot) and are not rejected. Outside 5–200 the score is flagged.
  */
 type RegimeInputs = Pick<
   FireAnalysis,
   "aromaticFraction" | "nitrogenFraction"
 > | null;
+
+/** Preferred High-regime window (composition permitting). */
+export const TRUSTED_LEN_MIN = 20;
+export const TRUSTED_LEN_MAX = 80;
+/** Exploratory band floors/ceilings (inclusive); hard analyzer max is 200. */
+export const EXPLORATORY_LEN_MIN = 12;
+export const EXPLORATORY_LEN_MAX = 200;
 
 export function assessRegime(
   length: number,
@@ -35,20 +43,22 @@ export function assessRegime(
   const reasons: string[] = [];
   let level: RegimeLevel = "high";
 
-  if (length < 12 || length > 120) {
+  if (length < EXPLORATORY_LEN_MIN || length > EXPLORATORY_LEN_MAX) {
     level = "out-of-regime";
     reasons.push(
-      length < 12
-        ? `Length ${length} aa is below the exploratory floor (≥12).`
-        : `Length ${length} aa is above the exploratory ceiling (≤120).`,
+      length < EXPLORATORY_LEN_MIN
+        ? `Length ${length} aa is below the exploratory floor (≥${EXPLORATORY_LEN_MIN}).`
+        : `Length ${length} aa is above analyzer capacity (≤${EXPLORATORY_LEN_MAX} aa).`,
     );
-  } else if (length < 20 || length > 80) {
+  } else if (length < TRUSTED_LEN_MIN || length > TRUSTED_LEN_MAX) {
     level = "exploratory";
     reasons.push(
-      `Length ${length} aa is outside the trusted sweet spot (20–80 aa).`,
+      `Length ${length} aa is outside the preferred sweet spot (${TRUSTED_LEN_MIN}–${TRUSTED_LEN_MAX} aa); still within the ≤${EXPLORATORY_LEN_MAX} aa capacity.`,
     );
   } else {
-    reasons.push(`Length ${length} aa is inside the trusted window (20–80 aa).`);
+    reasons.push(
+      `Length ${length} aa is inside the preferred window (${TRUSTED_LEN_MIN}–${TRUSTED_LEN_MAX} aa).`,
+    );
   }
 
   // Extreme composition pushes confidence down even inside length window

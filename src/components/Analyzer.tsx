@@ -6,7 +6,7 @@ import { translateDnaToProtein } from "@/lib/dna";
 import { saveHistoryEntry, type HistoryEntry } from "@/lib/history";
 import { predictSecondary } from "@/lib/secondaryStructure";
 import { suggestRedesigns } from "@/lib/redesign";
-import { sanitizeSequence } from "@/lib/sanitize";
+import { MAX_LEN, sanitizeSequence } from "@/lib/sanitize";
 import { ScorePanel } from "./ScorePanel";
 import { Structure2D } from "./Structure2D";
 import { Structure3D } from "./Structure3D";
@@ -211,7 +211,7 @@ export function Analyzer() {
         <div className="input-meta">
           {mode === "protein" ? (
             <span>
-              {sanitized.cleaned.length} residues
+              {sanitized.cleaned.length} / {MAX_LEN} residues
               {sanitized.truncated ? " (truncated)" : ""}
             </span>
           ) : (

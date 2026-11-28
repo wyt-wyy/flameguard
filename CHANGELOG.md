@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — Sequence capacity 200 aa
+
+- Analyzer capacity raised to **200 residues** end-to-end (sanitize clamp, DNA ORF warning, UI meta).
+- Regime / reliability: preferred sweet spot remains **20–80 aa**; **12–19** and **81–200** are Exploratory; out-of-regime only below 12 or above 200 (200 is allowed, not rejected).
+- Docs: Science & limits, `docs/HEURISTIC.md`, README capacity notes.
+
 ## 0.2.0 — iGEM maturity upgrades
 
 - Structured in-app **Science & limits** (factor definitions, trusted regimes, non-claims).
