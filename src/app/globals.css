@@ -753,63 +753,100 @@ textarea {
   background: #8a9ba8;
 }
 
-.structure-2d-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem 0.85rem;
-  margin-bottom: 0.65rem;
+.structure-2d-head {
+  margin-bottom: 0.55rem;
 }
 
-.zoom-readout {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.85rem;
+.structure-2d-title {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.conf-mean {
   color: var(--teal);
-  min-width: 3.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.af-conf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  font-size: 0.78rem;
+  color: var(--ink-dim);
+  margin-bottom: 0.75rem;
+}
+
+.af-legend-label {
+  color: var(--ink-mute);
+  font-weight: 600;
+}
+
+.af-swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.28rem;
+  vertical-align: middle;
+  border: 1px solid rgba(0, 0, 0, 0.25);
 }
 
 .structure-2d-viewport {
   position: relative;
   width: 100%;
-  height: 220px;
-  min-height: 200px;
-  overflow: hidden;
-  touch-action: none;
-  cursor: grab;
+  min-height: 168px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* Fixed readable viewport — no pinch/zoom manipulation */
+  touch-action: pan-x;
+  cursor: default;
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 107, 53, 0.06), transparent 50%),
-    var(--bg-elev);
+    linear-gradient(180deg, #161c24 0%, #12161c 100%);
   border: 1px solid var(--line);
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
 }
 
-.structure-2d-viewport.is-panning {
-  cursor: grabbing;
-}
-
-.structure-2d-canvas {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: max-content;
-  min-width: 100%;
-  padding: 1rem 1rem 1.25rem;
-  will-change: transform;
-  transform-origin: 0 0;
+.structure-2d-viewport.is-fixed {
+  /* Explicit: zoom disabled; layout does not scale or pan via wheel */
+  user-select: none;
 }
 
 .structure-2d-content {
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
+  min-width: min(100%, 42rem);
+  padding: 0.9rem 0.95rem 1rem;
+}
+
+.track-label-row {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 0.55rem;
+}
+
+.track-label-row.residues-row {
+  margin-bottom: 0;
+  align-items: start;
+}
+
+.track-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
 }
 
 .ss-track {
   display: flex;
   width: 100%;
-  height: 18px;
+  height: 16px;
   overflow: hidden;
   background: rgba(242, 235, 227, 0.05);
-  margin-bottom: 0.85rem;
   flex-shrink: 0;
 }
 
@@ -825,31 +862,43 @@ textarea {
   background: #5c6b78;
 }
 
+.confidence-strip {
+  height: 12px;
+  width: 100%;
+  border: 1px solid rgba(242, 235, 227, 0.12);
+}
+
 .residue-strip {
   display: flex;
   flex-wrap: nowrap;
-  gap: 3px;
+  gap: 2px;
   width: 100%;
   max-width: none;
-  padding-bottom: 0.25rem;
+  padding-bottom: 0.35rem;
+  min-height: 2.1rem;
 }
 
 .residue-strip .res {
   flex: 1 1 0;
-  min-width: 1.1rem;
+  min-width: 0.95rem;
   height: 1.55rem;
   display: grid;
   place-items: center;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  background: color-mix(in srgb, var(--aa) 22%, transparent);
   border-bottom: 3px solid transparent;
   user-select: none;
+  transition: transform 0.05s linear;
 }
 
-.residue-strip.labels-off .res {
-  min-width: 0.65rem;
-  height: 1.15rem;
+.residue-strip .res.conf-colored {
+  border-bottom-width: 2px;
+}
+
+.residue-strip .res.is-mut {
+  outline: 2px solid var(--ember);
+  outline-offset: 1px;
+  z-index: 1;
 }
 
 .residue-strip .res.ss-H {
@@ -875,6 +924,151 @@ textarea {
   color: var(--ink);
   white-space: nowrap;
   max-width: calc(100% - 1.5rem);
+}
+
+.structure-2d.is-compact .structure-2d-viewport {
+  min-height: 148px;
+}
+
+.structure-2d.is-compact .af-conf-legend {
+  font-size: 0.7rem;
+  gap: 0.4rem 0.7rem;
+}
+
+/* —— Temperature control —— */
+.temp-control {
+  margin-bottom: 1.35rem;
+  padding: 0.95rem 1rem;
+  background: rgba(26, 33, 43, 0.72);
+  border: 1px solid var(--line);
+}
+
+.temp-control-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.55rem;
+}
+
+.temp-control-head label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.temp-readout {
+  font-variant-numeric: tabular-nums;
+  color: var(--ember);
+  font-weight: 700;
+}
+
+.temp-control input[type="range"] {
+  width: 100%;
+  accent-color: var(--ember);
+  margin: 0.25rem 0 0.55rem;
+}
+
+.temp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 0.8rem;
+  color: var(--ink-dim);
+  margin-bottom: 0.55rem;
+}
+
+.temp-curve {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  margin-bottom: 0.35rem;
+}
+
+.temp-disclaimer {
+  margin-top: 0.45rem;
+}
+
+/* —— Structure compare —— */
+.structure-compare {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.structure-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.1rem;
+}
+
+.structure-compare-head h4 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.structure-compare-head p {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--ink-dim);
+  font-size: 0.9rem;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 1.25rem;
+}
+
+.compare-ss-diff {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  gap: 0.45rem;
+  align-items: center;
+  margin: 0.85rem 0 1.25rem;
+}
+
+.ss-diff-strip {
+  display: flex;
+  height: 10px;
+  width: 100%;
+  gap: 1px;
+}
+
+.ss-diff-cell {
+  flex: 1 1 0;
+  min-width: 2px;
+  background: rgba(61, 155, 143, 0.35);
+}
+
+.ss-diff-cell.diff {
+  background: var(--ember);
+}
+
+.ss-diff-cell.mut {
+  box-shadow: inset 0 0 0 1px rgba(242, 235, 227, 0.55);
+}
+
+.compare-3d-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.82rem;
+  color: var(--ink-mute);
+  font-weight: 600;
+}
+
+.structure-3d.is-compact {
+  margin-top: 0;
+}
+
+.viewer-stage.is-compact {
+  height: min(280px, 42vh);
+  min-height: 220px;
 }
 
 .fine-print {
@@ -1088,6 +1282,17 @@ textarea {
   font-size: 0.95rem;
 }
 
+.weight-head a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(61, 155, 143, 0.45);
+}
+
+.weight-head a:hover {
+  color: var(--teal);
+}
+
 .weight-track {
   height: 8px;
   background: rgba(242, 235, 227, 0.06);
@@ -1140,6 +1345,73 @@ textarea {
   font-weight: 600;
 }
 
+.factor-explain-stack {
+  display: grid;
+  gap: 2.25rem;
+}
+
+.factor-explain-rich {
+  padding: 1.35rem 0 0.25rem;
+}
+
+.factor-explain-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 1.25rem 1.5rem;
+  align-items: start;
+}
+
+.factor-explain-copy p:last-child {
+  margin-bottom: 0;
+}
+
+.lit-themes {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  background: rgba(26, 33, 43, 0.65);
+  border: 1px solid var(--line);
+}
+
+.lit-themes .stat-label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.lit-themes ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--ink-dim);
+  font-size: 0.88rem;
+}
+
+.lit-themes li + li {
+  margin-top: 0.3rem;
+}
+
+.factor-diagram-figure {
+  margin: 0;
+}
+
+.factor-diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+
+.factor-diagram-figure figcaption {
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--ink-mute);
+  line-height: 1.4;
+}
+
+@media (max-width: 900px) {
+  .factor-explain-body {
+    grid-template-columns: 1fr;
+  }
+}
+
 .score-disclaimer-block .disclaimer-lead {
   color: var(--copper);
   max-width: 42rem;
@@ -1165,11 +1437,20 @@ textarea {
   }
 
   .structure-2d-viewport {
-    height: 200px;
+    min-height: 156px;
   }
 
   .viewer-reset {
     margin-left: 0;
+  }
+
+  .compare-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .viewer-stage.is-compact {
+    height: min(260px, 48vh);
+    min-height: 200px;
   }
 }
 

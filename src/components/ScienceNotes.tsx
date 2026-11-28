@@ -62,7 +62,7 @@ const LIMITS = [
   },
   {
     claim: "Structure confidence",
-    text: "Chou–Fasman-style SS + on-device Cα trace — labeled low / heuristic. Redesign RMSD is approximate backbone distance between two such traces.",
+    text: "Chou–Fasman-style SS + on-device Cα trace. The 2D blue→orange strip is a local confidence proxy (propensity margin × neighbor agreement), AlphaFold-inspired in color only — not real pLDDT. Temperature slider softens SS / adds RMSF-like wiggle as a research schematic, not MD. Redesign RMSD is approximate backbone distance between two such traces.",
   },
   {
     claim: "Combustion assays",

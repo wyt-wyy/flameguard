@@ -7,9 +7,15 @@ import { saveHistoryEntry, type HistoryEntry } from "@/lib/history";
 import { predictSecondary } from "@/lib/secondaryStructure";
 import { suggestRedesigns } from "@/lib/redesign";
 import { MAX_LEN, sanitizeSequence } from "@/lib/sanitize";
+import {
+  TEMP_REF_C,
+  snapshotAtTemperature,
+} from "@/lib/temperatureModel";
 import { ScorePanel } from "./ScorePanel";
 import { Structure2D } from "./Structure2D";
 import { Structure3D } from "./Structure3D";
+import { StructureCompare } from "./StructureCompare";
+import { TemperatureControl } from "./TemperatureControl";
 import { RedesignPanel } from "./RedesignPanel";
 import { ExportBar } from "./ExportBar";
 import { CompositionPanel } from "./CompositionPanel";
@@ -41,12 +47,25 @@ export function Analyzer() {
   const [historyKey, setHistoryKey] = useState(0);
   const [saveFlash, setSaveFlash] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [temperatureC, setTemperatureC] = useState(TEMP_REF_C);
+  const [comparePair, setComparePair] = useState<{
+    original: string;
+    modified: string;
+  } | null>(null);
 
   const sanitized = useMemo(() => sanitizeSequence(raw), [raw]);
-  const ss = useMemo(
+  const baseSs = useMemo(
     () => predictSecondary(sanitized.cleaned),
     [sanitized.cleaned],
   );
+  const tempSnap = useMemo(
+    () =>
+      sanitized.cleaned.length
+        ? snapshotAtTemperature(sanitized.cleaned, temperatureC, baseSs)
+        : null,
+    [sanitized.cleaned, temperatureC, baseSs],
+  );
+  const ss = tempSnap?.ss ?? baseSs;
   const analysis = useMemo(
     () =>
       sanitized.cleaned.length
@@ -67,17 +86,35 @@ export function Analyzer() {
   }, [saveFlash]);
 
   function applySequence(seq: string, from: "example" | "redesign" | "history" = "example") {
+    const previous = sanitized.sequence;
     startTransition(() => {
       setMode("protein");
       setDnaNote(null);
       setRaw(seq);
+      if (from === "redesign" && previous && previous !== seq) {
+        setComparePair({ original: previous, modified: seq });
+      } else if (from !== "redesign") {
+        setComparePair(null);
+      }
     });
     requestAnimationFrame(() => {
       const target =
         from === "redesign"
-          ? document.getElementById("fr-score")
+          ? document.getElementById("structure-compare") ??
+            document.getElementById("fr-score")
           : document.getElementById("results") ?? document.getElementById("workspace");
       target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  function compareSuggestion(seq: string) {
+    if (!sanitized.sequence) return;
+    setComparePair({ original: sanitized.sequence, modified: seq });
+    requestAnimationFrame(() => {
+      document.getElementById("structure-compare")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
     });
   }
 
@@ -293,12 +330,37 @@ export function Analyzer() {
             <header>
               <h3>Structure · 2D &amp; 3D</h3>
               <p>
-                Secondary-structure schematic plus interactive rough fold
+                AlphaFold-inspired 2D schematic (local confidence proxy),
+                temperature exploration, and interactive rough fold
                 (offline-capable).
               </p>
             </header>
-            <Structure2D sequence={sanitized.sequence} ss={ss} />
+            {tempSnap && (
+              <TemperatureControl
+                temperatureC={temperatureC}
+                onChange={setTemperatureC}
+                residues={sanitized.cleaned}
+                baseSs={baseSs}
+                snapshot={tempSnap}
+              />
+            )}
+            <Structure2D
+              sequence={sanitized.sequence}
+              ss={ss}
+              confidence={tempSnap?.confidence ?? []}
+              rmsf={tempSnap?.rmsf}
+            />
             <Structure3D sequence={sanitized.cleaned} ss={ss} />
+            {comparePair && (
+              <div id="structure-compare">
+                <StructureCompare
+                  original={comparePair.original}
+                  modified={comparePair.modified}
+                  temperatureC={temperatureC}
+                  onClear={() => setComparePair(null)}
+                />
+              </div>
+            )}
           </article>
 
           <article className="panel panel-redesign">
@@ -306,7 +368,7 @@ export function Analyzer() {
               <h3>Constrained redesign</h3>
               <p>
                 Improve the FR score while preserving structural similarity
-                metrics.
+                metrics. Compare opens a side-by-side structure view.
               </p>
             </header>
             <RedesignPanel
@@ -314,6 +376,7 @@ export function Analyzer() {
               baseScore={analysis.overall}
               suggestions={suggestions}
               onApply={(seq) => applySequence(seq, "redesign")}
+              onCompare={compareSuggestion}
             />
           </article>
         </div>

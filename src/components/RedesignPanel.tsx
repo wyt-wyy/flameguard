@@ -7,6 +7,8 @@ type Props = {
   baseScore: number;
   suggestions: Suggestion[];
   onApply: (sequence: string) => void;
+  /** Open side-by-side structure compare without replacing the analyzer input. */
+  onCompare?: (sequence: string) => void;
 };
 
 function DiffSeq({ original, next }: { original: string; next: string }) {
@@ -41,6 +43,7 @@ export function RedesignPanel({
   baseScore,
   suggestions,
   onApply,
+  onCompare,
 }: Props) {
   if (suggestions.length === 0) {
     return (
@@ -100,6 +103,15 @@ export function RedesignPanel({
               >
                 Apply to analyzer
               </button>
+              {onCompare ? (
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => onCompare(s.sequence)}
+                >
+                  Compare structures
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="chip-btn"

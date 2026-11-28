@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FactorDiagram } from "@/components/FactorDiagrams";
 import { TopNav } from "@/components/TopNav";
 import {
   FACTOR_EXPLAINERS,
@@ -17,7 +18,7 @@ import {
 export const metadata: Metadata = {
   title: "Score mechanism — FlameGuard",
   description:
-    "How FlameGuard calculates the fire-retardant heuristic score: pipeline, factor weights, and why each factor matters.",
+    "How FlameGuard calculates the fire-retardant heuristic score: pipeline, factor weights, scientific rationale, and diagrams.",
 };
 
 export default function ScoreMechanismPage() {
@@ -37,8 +38,8 @@ export default function ScoreMechanismPage() {
           <p className="lede">
             A transparent, weighted residue-chemistry heuristic — not a combustion
             assay. Here is exactly how the FR score is built, what each factor
-            weighs, and why those chemistry cues matter for fire-retardant
-            peptide design.
+            weighs, why that weight, and the chemistry themes each diagram
+            illustrates.
           </p>
           <div className="cta-row">
             <a href="/#workspace" className="btn-primary">
@@ -90,13 +91,13 @@ export default function ScoreMechanismPage() {
         <h2>Factor weights</h2>
         <p className="section-lede">
           Percentage contribution of each chemistry factor to the overall FR
-          score.
+          score. Click a bar label to jump to its full rationale and diagram.
         </p>
         <ul className="weight-bars" aria-label="Factor weight breakdown">
           {FACTOR_EXPLAINERS.map((f) => (
             <li key={f.key}>
               <div className="weight-head">
-                <span>{f.name}</span>
+                <a href={`#factor-${f.key}`}>{f.name}</a>
                 <span className="factor-weight">{f.weightLabel}</span>
               </div>
               <div className="weight-track" aria-hidden>
@@ -113,25 +114,57 @@ export default function ScoreMechanismPage() {
       <section className="score-section">
         <h2>Why each factor matters</h2>
         <p className="section-lede">
-          Mapped to fire-retardant peptide / polymer chemistry analogs — honest
-          heuristics, not measured flammability.
+          Weight, scientific rationale, why that weight relative to peers, and
+          an inline schematic. Literature themes are general FR / peptide
+          chemistry motifs — not fabricated paper citations.
         </p>
-        <div className="factor-explain-grid">
+        <div className="factor-explain-stack">
           {FACTOR_EXPLAINERS.map((f) => (
-            <article key={f.key} className="factor-explain" id={`factor-${f.key}`}>
+            <article
+              key={f.key}
+              className="factor-explain factor-explain-rich"
+              id={`factor-${f.key}`}
+            >
               <header>
                 <h3>{f.name}</h3>
-                <span className="factor-weight">{f.weightLabel}</span>
+                <span className="factor-weight" title="Contribution to overall FR score">
+                  {f.weightLabel}
+                </span>
               </header>
+
               <p className="factor-residues">
                 <span className="stat-label">Signals</span> {f.residues}
               </p>
-              <p>
-                <strong>Why it matters.</strong> {f.why}
-              </p>
-              <p>
-                <strong>How it is scored.</strong> {f.how}
-              </p>
+
+              <div className="factor-explain-body">
+                <div className="factor-explain-copy">
+                  <p>
+                    <strong>Scientific rationale.</strong> {f.why}
+                  </p>
+                  <p>
+                    <strong>Why this weight ({f.weightLabel}).</strong>{" "}
+                    {f.whyWeight}
+                  </p>
+                  <p>
+                    <strong>How it is scored.</strong> {f.how}
+                  </p>
+                  <div className="lit-themes">
+                    <p className="stat-label">Literature themes (honest)</p>
+                    <ul>
+                      {f.literatureThemes.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+                <figure className="factor-diagram-figure">
+                  <FactorDiagram
+                    factorKey={f.key}
+                    className="factor-diagram-svg"
+                  />
+                  <figcaption>{f.diagramCaption}</figcaption>
+                </figure>
+              </div>
             </article>
           ))}
         </div>

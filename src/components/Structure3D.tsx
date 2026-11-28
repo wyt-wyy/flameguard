@@ -8,6 +8,8 @@ import type { SS } from "@/lib/secondaryStructure";
 type Props = {
   sequence: AA[];
   ss: SS[];
+  /** Smaller stage for side-by-side compare panes. */
+  compact?: boolean;
 };
 
 type ViewerApi = {
@@ -207,7 +209,7 @@ function drawFallback(
   }
 }
 
-export function Structure3D({ sequence, ss }: Props) {
+export function Structure3D({ sequence, ss, compact = false }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -460,7 +462,7 @@ export function Structure3D({ sequence, ss }: Props) {
   }
 
   return (
-    <div className="structure-3d">
+    <div className={`structure-3d ${compact ? "is-compact" : ""}`}>
       <div className="viewer-meta">
         <span className="badge">{confidence}</span>
         <span className="mode-tag">
@@ -472,7 +474,7 @@ export function Structure3D({ sequence, ss }: Props) {
                 ? "No structure"
                 : "Loading viewer…"}
         </span>
-        <span className="viewer-hint">{hint}</span>
+        {!compact && <span className="viewer-hint">{hint}</span>}
         {(mode === "3dmol" || mode === "fallback") && (
           <button type="button" className="chip-btn viewer-reset" onClick={resetView}>
             Reset view
@@ -480,21 +482,23 @@ export function Structure3D({ sequence, ss }: Props) {
         )}
       </div>
 
-      <div className="ss-legend viewer-ss-legend" aria-hidden>
-        <span>
-          <i className="swatch helix" /> Helix
-        </span>
-        <span>
-          <i className="swatch strand" /> Strand
-        </span>
-        <span>
-          <i className="swatch coil" /> Coil
-        </span>
-      </div>
+      {!compact && (
+        <div className="ss-legend viewer-ss-legend" aria-hidden>
+          <span>
+            <i className="swatch helix" /> Helix
+          </span>
+          <span>
+            <i className="swatch strand" /> Strand
+          </span>
+          <span>
+            <i className="swatch coil" /> Coil
+          </span>
+        </div>
+      )}
 
       <div
         ref={stageRef}
-        className={`viewer-stage ${mode === "loading" ? "is-loading" : ""} ${mode === "empty" ? "is-empty" : ""}`}
+        className={`viewer-stage ${compact ? "is-compact" : ""} ${mode === "loading" ? "is-loading" : ""} ${mode === "empty" ? "is-empty" : ""}`}
       >
         {mode === "empty" && (
           <p className="viewer-empty">Enter a sequence to render a rough Cα fold.</p>
@@ -524,11 +528,13 @@ export function Structure3D({ sequence, ss }: Props) {
           aria-label="3D peptide backbone visualization"
         />
       </div>
-      <p className="fine-print">
-        Rough on-device fold from secondary-structure propensities. Not AlphaFold
-        / crystal data. Works offline via local PDB generation and a canvas
-        ribbon if 3Dmol cannot initialize.
-      </p>
+      {!compact && (
+        <p className="fine-print">
+          Rough on-device fold from secondary-structure propensities. Not AlphaFold
+          / crystal data. Works offline via local PDB generation and a canvas
+          ribbon if 3Dmol cannot initialize.
+        </p>
+      )}
     </div>
   );
 }
