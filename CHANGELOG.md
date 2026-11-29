@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — Fold pipeline, scoring consistency, workspace UX
+
+- **Multi-source 3D (zero local GPU):** optional online RCSB / AFDB / ESM Atlas ESMFold → real PDB + genuine pLDDT; offline contact-map spring + excluded-volume relaxation so sequences get distinct folds (not repetitive linear traces). Provenance badges: Experimental / AFDB / Remote Fold API vs Zero-GPU Contact-Relaxed Approximation. Local heuristics never labeled as real pLDDT. Color modes: SS, confidence/pLDDT, hydrophobicity, FR roles, buried/exposed (approx. SASA).
+- **Scoring v2.1:** aromatic & nitrogen factors are monotonic (aligned with char / gas-N) — no opposing sweet-spot windows. Overall is FR chemistry only; charge / hydrophobicity / length are context. Biophysics/developability stay gated separately.
+- **Pareto / export:** genuinely distinct conservative / balanced / aggressive tiers; per-sub-score deltas; mutation SS/burial hints; free-Cys and K/R-loss warnings; Design Cards + codon DNA from redesign cards.
+- **Wet-lab log:** user-add TGA / LOI / UL-94 / burnt-net / cone rows in localStorage with CSV/JSON export.
+- **Workspace UX:** input/presets + mode pills; tabbed panels (FR+biophysics+UQ · 2D/3D · Pareto · Composition/benchmarks/wet-lab); collapsible dense text; responsive.
+- **Benchmarks:** report bundled under `public/benchmarks/`; Spearman / Pearson / RMSE + MC UQ retained with explicit non-claims.
+
 ## 0.3.0 — Scientific rigor (pyrolysis FR, biophysics, Pareto, benchmarks)
 
 - **Pyrolysis / polymer-chemistry FR model** replaces heuristic-only tables: exact elemental mass % + molar N/C & S/C; intumescent sub-scores (char-forming, gas-phase N dilution, condensed-phase acid/catalyst with CK2 vs PTM phosphorylation distinction); raw metrics exposed.

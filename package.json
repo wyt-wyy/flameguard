@@ -1,6 +1,6 @@
 {
   "name": "flameguard",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "test": "tsx --test src/lib/__tests__/chemistry.test.ts",
-    "benchmarks": "python3 run_benchmarks.py",
+    "benchmarks": "python3 run_benchmarks.py && cp benchmarks/benchmark_report.json public/benchmarks/ && cp benchmarks/calibration_plot.svg public/benchmarks/",
     "benchmarks:smoke": "tsx benchmarks/smoke_test.ts",
     "cli": "tsx scripts/cli.ts"
   },

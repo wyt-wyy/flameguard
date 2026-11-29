@@ -5,38 +5,38 @@ import { MODEL_TABLE_HASH, MODEL_VERSION, PROVENANCE } from "@/lib/version";
 const FACTORS = [
   {
     name: "Char-forming potential",
-    weight: "22%",
+    weight: "28%",
     detail:
       "Intumescent CFP from aromatic fraction, char index, Cys crosslinking, and aromatic mass % — TGA char correlate.",
   },
   {
     name: "Gas-phase dilution (N)",
-    weight: "18%",
+    weight: "22%",
     detail:
       "Exact elemental N mass % (peptide-bond water accounting) as flame-zone dilution proxy; molar N/C reported.",
   },
   {
     name: "Condensed-phase acid / catalyst",
-    weight: "15%",
+    weight: "18%",
     detail:
       "Native D/E acids, poly-S/T dehydration, CK2 S/T-X-X-D/E motifs; PTM phosphorylation only if marked.",
   },
   {
-    name: "Supporting chemistry",
-    weight: "45%",
+    name: "Aligned supporting chemistry",
+    weight: "32%",
     detail:
-      "Aromatic window, N-rich motifs, charge, hydrophobicity, crosslink cues, length (see /score for split).",
+      "Monotonic aromatic + N-rich motifs + crosslink (no opposing windows). Charge / hydrophobicity / length are context only — not in overall.",
   },
 ];
 
 const LIMITS = [
   {
     claim: "What FlameGuard is",
-    text: "A transparent, zero-GPU, client-side pyrolysis / polymer-chemistry model for exploratory FR peptide design — with Tier-1 biophysics, Monte Carlo UQ, Pareto redesign, and wet-lab export (design cards, codon DNA).",
+    text: "A transparent, zero-GPU, client-side pyrolysis / polymer-chemistry model for exploratory FR peptide design — with Tier-1 biophysics, Monte Carlo UQ, Pareto redesign, multi-source 3D folds, and wet-lab export (design cards, codon DNA, assay log).",
   },
   {
     claim: "What it is not",
-    text: "Not LOI, UL-94, TGA, cone calorimetry, burnt-net assay data, AlphaFold, crystallography, or a GPU ML thermostability model. Optional ESM-2 CPU / structure APIs are never required.",
+    text: "Not LOI, UL-94, TGA, cone calorimetry, burnt-net assay data, or a local-GPU ML fold. Optional online RCSB / AFDB / ESM Atlas folds never required; core works offline.",
   },
   {
     claim: "Trusted length regime",
@@ -44,11 +44,11 @@ const LIMITS = [
   },
   {
     claim: "Structure confidence",
-    text: "Chou–Fasman-style SS + on-device Cα trace. The 2D blue→orange strip is a local confidence proxy (propensity margin × neighbor agreement), AlphaFold-inspired in color only — not real pLDDT. Temperature slider softens SS / adds RMSF-like wiggle as a research schematic, not MD. Redesign RMSD is approximate backbone distance between two such traces.",
+    text: "Online folds expose genuine pLDDT when available. Offline contact-relaxed folds use a local confidence proxy — never labeled as real pLDDT. Provenance badges: Experimental / AFDB / Remote Fold API vs Zero-GPU Contact-Relaxed Approximation.",
   },
   {
     claim: "Combustion assays",
-    text: "Heuristic chemistry ≠ flammability performance. Validate candidates with wet-lab FR assays before any materials claim.",
+    text: "Heuristic chemistry ≠ flammability performance. Validate candidates with wet-lab FR assays before any materials claim. Benchmarks are correlative TGA rank-order only.",
   },
 ];
 
@@ -58,66 +58,39 @@ export function ScienceNotes() {
       <h2>Science &amp; limits</h2>
       <p className="science-lede">
         FlameGuard scores fire-retardant chemistry analogs from sequence — openly,
-        on-device, and with explicit regime flags. Read this before treating any
-        grade as a materials result. For the full pipeline, formula, and
-        factor-by-factor chemistry rationale, see the{" "}
-        <a href="/score">Score mechanism</a> page.
+        offline-first, and without local GPU. Biophysics and length stay out of
+        the chemistry overall so sub-scores cannot contradict each other.
       </p>
 
-      <div className="science-block">
-        <h3>Factor definitions</h3>
-        <ul className="factor-def-list">
-          {FACTORS.map((f) => (
-            <li key={f.name}>
-              <div className="factor-def-head">
-                <span>{f.name}</span>
-                <span className="factor-weight">{f.weight}</span>
-              </div>
-              <p>{f.detail}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="science-block">
-        <h3>Trusted regimes &amp; non-claims</h3>
-        <dl className="limits-table">
-          {LIMITS.map((row) => (
-            <div key={row.claim} className="limits-row">
-              <dt>{row.claim}</dt>
-              <dd>{row.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-
-      <div className="science-block" id="provenance">
-        <h3>Provenance &amp; packaging</h3>
-        <ul className="provenance-list">
-          <li>
-            App version <code>{PROVENANCE.appVersion}</code> · model{" "}
-            <code>{MODEL_VERSION}</code>
-          </li>
-          <li>
-            Propensity table hash <code>{MODEL_TABLE_HASH}</code>
-          </li>
-          <li>
-            License <code>{PROVENANCE.license}</code> · runtime{" "}
-            {PROVENANCE.runtime}
-          </li>
-          <li>
-            Source{" "}
-            <a href={PROVENANCE.repoUrl} target="_blank" rel="noopener noreferrer">
-              {PROVENANCE.repoUrl}
-            </a>
-          </li>
-          <li>
-            Reproduce: sanitize → residue tables → weighted factor scores →
-            grade + regime flag. See <code>docs/HEURISTIC.md</code> in the
-            repository, or the in-app{" "}
-            <a href="/score">Score mechanism</a> walkthrough.
-          </li>
-        </ul>
+      <div className="science-grid">
+        <div>
+          <h3>FR chemistry weights</h3>
+          <ul className="science-factors">
+            {FACTORS.map((f) => (
+              <li key={f.name}>
+                <span className="sf-name">
+                  {f.name} <em>{f.weight}</em>
+                </span>
+                <span className="sf-detail">{f.detail}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="fine-print">
+            Model <code>{MODEL_VERSION}</code> · tables{" "}
+            <code>{MODEL_TABLE_HASH}</code> · app {PROVENANCE.appVersion}.{" "}
+            <a href="/score">Full score mechanism</a>.
+          </p>
+        </div>
+        <div>
+          <h3>Honest limits</h3>
+          <ul className="science-limits">
+            {LIMITS.map((row) => (
+              <li key={row.claim}>
+                <strong>{row.claim}.</strong> {row.text}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { FireAnalysis } from "@/lib/fireScore";
 
 type Props = {
@@ -12,6 +13,8 @@ export function ScorePanel({ analysis }: Props) {
   const mode = analysis.computeMode;
   const bp = analysis.biophysics;
   const itu = analysis.intumescent;
+  const [showContext, setShowContext] = useState(false);
+  const [showInterp, setShowInterp] = useState(true);
 
   return (
     <div className="score-panel">
@@ -103,12 +106,16 @@ export function ScorePanel({ analysis }: Props) {
         </div>
       </div>
 
+      <h4 className="factor-group-title">FR chemistry factors</h4>
       <div className="factor-list">
-        {analysis.factors.map((f) => (
+        {analysis.chemistryFactors.map((f) => (
           <div key={f.key} className="factor-row">
             <div className="factor-head">
               <span>{f.label}</span>
-              <span className="factor-score">{f.score}</span>
+              <span className="factor-score">
+                {f.score}
+                <em className="factor-w">{Math.round(f.weight * 100)}%</em>
+              </span>
             </div>
             <div className="factor-bar" aria-hidden>
               <div
@@ -132,16 +139,58 @@ export function ScorePanel({ analysis }: Props) {
         ))}
       </div>
 
+      <button
+        type="button"
+        className="collapse-toggle"
+        aria-expanded={showContext}
+        onClick={() => setShowContext((v) => !v)}
+      >
+        {showContext ? "Hide" : "Show"} biophysics / length context
+      </button>
+      {showContext && (
+        <div className="factor-list context-factors">
+          <p className="fine-print">
+            These do not enter the FR chemistry overall — developability is
+            gated separately (biophysics badge).
+          </p>
+          {analysis.contextFactors.map((f) => (
+            <div key={f.key} className="factor-row">
+              <div className="factor-head">
+                <span>{f.label}</span>
+                <span className="factor-score">{f.score}</span>
+              </div>
+              <div className="factor-bar" aria-hidden>
+                <div
+                  className="factor-fill is-context"
+                  style={{ width: `${Math.max(4, f.score)}%` }}
+                />
+              </div>
+              <p className="factor-detail">{f.detail}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="interpretation">
-        <h3>Interpretation</h3>
-        <ul>
-          {analysis.interpretation.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-          {uq.reasons.slice(0, 2).map((line) => (
-            <li key={line}>UQ: {line}</li>
-          ))}
-        </ul>
+        <button
+          type="button"
+          className="collapse-toggle"
+          aria-expanded={showInterp}
+          onClick={() => setShowInterp((v) => !v)}
+        >
+          <h3>Interpretation</h3>
+          <span>{showInterp ? "Collapse" : "Expand"}</span>
+        </button>
+        {showInterp && (
+          <ul>
+            {analysis.interpretation.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+            {uq.reasons.slice(0, 2).map((line) => (
+              <li key={line}>UQ: {line}</li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

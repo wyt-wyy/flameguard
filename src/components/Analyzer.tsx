@@ -20,11 +20,12 @@ import { RedesignPanel } from "./RedesignPanel";
 import { ExportBar } from "./ExportBar";
 import { CompositionPanel } from "./CompositionPanel";
 import { HistorySidebar } from "./HistorySidebar";
+import { WetLabPanel } from "./WetLabPanel";
+import { BenchmarksPanel } from "./BenchmarksPanel";
 
 const EXAMPLES = [
   {
     name: "FR-leaning scaffold",
-    // Mixed helix + strand cues so the 3D demo is not a flat line
     seq: "AEAAAKFWYHAAAAIRSTCRQYHN",
   },
   {
@@ -38,6 +39,30 @@ const EXAMPLES = [
 ];
 
 type InputMode = "protein" | "dna";
+type WorkspaceTab = "score" | "structure" | "pareto" | "lab";
+
+const TABS: { id: WorkspaceTab; label: string; hint: string }[] = [
+  {
+    id: "score",
+    label: "FR + biophysics + UQ",
+    hint: "Chemistry score, intumescent sub-scores, gates, uncertainty",
+  },
+  {
+    id: "structure",
+    label: "2D / 3D",
+    hint: "Schematic, fold provenance, WT vs mutant compare",
+  },
+  {
+    id: "pareto",
+    label: "Pareto",
+    hint: "Distinct redesign tiers, deltas, Design Cards",
+  },
+  {
+    id: "lab",
+    label: "Composition / bench / wet-lab",
+    hint: "Elemental composition, literature benchmarks, assay log",
+  },
+];
 
 export function Analyzer() {
   const [raw, setRaw] = useState(EXAMPLES[0].seq);
@@ -52,6 +77,8 @@ export function Analyzer() {
     original: string;
     modified: string;
   } | null>(null);
+  const [tab, setTab] = useState<WorkspaceTab>("score");
+  const [preferOnlineFold, setPreferOnlineFold] = useState(true);
 
   const sanitized = useMemo(() => sanitizeSequence(raw), [raw]);
   const baseSs = useMemo(
@@ -102,6 +129,7 @@ export function Analyzer() {
       setRaw(seq);
       if (from === "redesign" && previous && previous !== seq) {
         setComparePair({ original: previous, modified: seq });
+        setTab("structure");
       } else if (from !== "redesign") {
         setComparePair(null);
       }
@@ -110,7 +138,7 @@ export function Analyzer() {
       const target =
         from === "redesign"
           ? document.getElementById("structure-compare") ??
-            document.getElementById("fr-score")
+            document.getElementById("results")
           : document.getElementById("results") ?? document.getElementById("workspace");
       target?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -119,6 +147,7 @@ export function Analyzer() {
   function compareSuggestion(seq: string) {
     if (!sanitized.sequence) return;
     setComparePair({ original: sanitized.sequence, modified: seq });
+    setTab("structure");
     requestAnimationFrame(() => {
       document.getElementById("structure-compare")?.scrollIntoView({
         behavior: "smooth",
@@ -180,8 +209,8 @@ export function Analyzer() {
           <div>
             <h2>Sequence workspace</h2>
             <p>
-              Paste a protein or DNA sequence. Analysis, structure, composition,
-              and redesign all run from the same input.
+              Input and presets stay put. Results open in tabbed panels — score,
+              structure, Pareto, and lab tooling.
             </p>
           </div>
           <div className="workspace-tools">
@@ -235,6 +264,14 @@ export function Analyzer() {
             onClick={() => setMode("dna")}
           >
             DNA → protein
+          </button>
+          <button
+            type="button"
+            className={preferOnlineFold ? "chip-btn is-active" : "chip-btn"}
+            onClick={() => setPreferOnlineFold((v) => !v)}
+            title="Optional online fold APIs (ESM Atlas / AFDB / RCSB). Core stays offline."
+          >
+            Online fold {preferOnlineFold ? "on" : "off"}
           </button>
         </div>
 
@@ -309,88 +346,121 @@ export function Analyzer() {
           id="results"
           className={`results ${pending ? "is-pending" : ""}`}
         >
-          <article id="fr-score" className="panel panel-score">
-            <header className="panel-header-row">
-              <div>
-                <h3>Fire-retardant analysis</h3>
-                <p>
-                  Pyrolysis / intumescent chemistry with biophysics gates, UQ, and
-                  mode badges (zero-GPU Tier-1 offline by default).
-                </p>
-              </div>
-              <ExportBar
-                sequence={sanitized.sequence}
-                residues={sanitized.cleaned}
-                ss={ss}
-                analysis={analysis}
-              />
-            </header>
-            <ScorePanel analysis={analysis} />
-          </article>
+          <div className="workspace-tabs" role="tablist" aria-label="Result panels">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className={tab === t.id ? "workspace-tab is-active" : "workspace-tab"}
+                onClick={() => setTab(t.id)}
+                title={t.hint}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
 
-          <article className="panel panel-composition">
-            <header>
-              <h3>Composition</h3>
-              <p>
-                Elemental C/H/N/O/S estimate and aromatic / N-rich mass share.
-              </p>
-            </header>
-            <CompositionPanel residues={sanitized.cleaned} />
-          </article>
-
-          <article className="panel panel-structure">
-            <header>
-              <h3>Structure · 2D &amp; 3D</h3>
-              <p>
-                AlphaFold-inspired 2D schematic (local confidence proxy),
-                temperature exploration, and interactive rough fold
-                (offline-capable).
-              </p>
-            </header>
-            {tempSnap && (
-              <TemperatureControl
-                temperatureC={temperatureC}
-                onChange={setTemperatureC}
-                residues={sanitized.cleaned}
-                baseSs={baseSs}
-                snapshot={tempSnap}
-              />
-            )}
-            <Structure2D
-              sequence={sanitized.sequence}
-              ss={ss}
-              confidence={tempSnap?.confidence ?? []}
-              rmsf={tempSnap?.rmsf}
-            />
-            <Structure3D sequence={sanitized.cleaned} ss={ss} />
-            {comparePair && (
-              <div id="structure-compare">
-                <StructureCompare
-                  original={comparePair.original}
-                  modified={comparePair.modified}
-                  temperatureC={temperatureC}
-                  onClear={() => setComparePair(null)}
+          {tab === "score" && (
+            <article id="fr-score" className="panel panel-score" role="tabpanel">
+              <header className="panel-header-row">
+                <div>
+                  <h3>Fire-retardant analysis</h3>
+                  <p>
+                    FR chemistry overall (intumescent + aligned factors) with
+                    biophysics gates and MC UQ — biophysics/length context
+                    collapsed separately.
+                  </p>
+                </div>
+                <ExportBar
+                  sequence={sanitized.sequence}
+                  residues={sanitized.cleaned}
+                  ss={ss}
+                  analysis={analysis}
                 />
-              </div>
-            )}
-          </article>
+              </header>
+              <ScorePanel analysis={analysis} />
+            </article>
+          )}
 
-          <article className="panel panel-redesign">
-            <header>
-              <h3>Pareto redesign</h3>
-              <p>
-                NSGA-II style frontier: FR chemistry · developability · minimal
-                edits. Compare opens a side-by-side structure view.
-              </p>
-            </header>
-            <RedesignPanel
-              original={sanitized.sequence}
-              baseScore={analysis.overall}
-              suggestions={suggestions}
-              onApply={(seq) => applySequence(seq, "redesign")}
-              onCompare={compareSuggestion}
-            />
-          </article>
+          {tab === "structure" && (
+            <article className="panel panel-structure" role="tabpanel">
+              <header>
+                <h3>Structure · 2D &amp; 3D</h3>
+                <p>
+                  2D schematic plus multi-source 3D (optional online fold or
+                  zero-GPU contact-relaxed). Provenance badges never call local
+                  heuristics real pLDDT.
+                </p>
+              </header>
+              {tempSnap && (
+                <TemperatureControl
+                  temperatureC={temperatureC}
+                  onChange={setTemperatureC}
+                  residues={sanitized.cleaned}
+                  baseSs={baseSs}
+                  snapshot={tempSnap}
+                />
+              )}
+              <Structure2D
+                sequence={sanitized.sequence}
+                ss={ss}
+                confidence={tempSnap?.confidence ?? []}
+                rmsf={tempSnap?.rmsf}
+              />
+              <Structure3D
+                sequence={sanitized.cleaned}
+                ss={ss}
+                preferOnline={preferOnlineFold}
+              />
+              {comparePair && (
+                <div id="structure-compare">
+                  <StructureCompare
+                    original={comparePair.original}
+                    modified={comparePair.modified}
+                    temperatureC={temperatureC}
+                    onClear={() => setComparePair(null)}
+                  />
+                </div>
+              )}
+            </article>
+          )}
+
+          {tab === "pareto" && (
+            <article className="panel panel-redesign" role="tabpanel">
+              <header>
+                <h3>Pareto redesign</h3>
+                <p>
+                  Distinct conservative / balanced / aggressive picks with
+                  sub-score deltas, SS/burial context, Cys &amp; K/R warnings,
+                  Design Cards + codon DNA.
+                </p>
+              </header>
+              <RedesignPanel
+                original={sanitized.sequence}
+                baseScore={analysis.overall}
+                suggestions={suggestions}
+                onApply={(seq) => applySequence(seq, "redesign")}
+                onCompare={compareSuggestion}
+              />
+            </article>
+          )}
+
+          {tab === "lab" && (
+            <article className="panel panel-lab" role="tabpanel">
+              <header>
+                <h3>Composition · benchmarks · wet-lab</h3>
+                <p>
+                  Elemental composition, literature TGA correlation summary, and
+                  your local assay log (CSV/JSON export).
+                </p>
+              </header>
+              <CompositionPanel residues={sanitized.cleaned} />
+              <BenchmarksPanel />
+              <WetLabPanel defaultSequence={sanitized.sequence} />
+            </article>
+          )}
         </div>
       )}
     </section>

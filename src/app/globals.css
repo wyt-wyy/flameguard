@@ -2445,6 +2445,216 @@ textarea {
   border-bottom: 1px solid rgba(61, 155, 143, 0.45);
 }
 
+/* —— Workspace tabs —— */
+.workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.workspace-tab {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+  padding: 0.55rem 0.95rem;
+  font-size: 0.82rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.workspace-tab.is-active {
+  border-color: var(--ember);
+  color: var(--ink);
+  background: rgba(255, 107, 53, 0.12);
+}
+
+.workspace-tab:hover {
+  border-color: var(--teal);
+  color: var(--ink);
+}
+
+.collapse-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 1.25rem 0 0.75rem;
+  padding: 0.55rem 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--line);
+  color: var(--ink-dim);
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.collapse-toggle h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+
+.factor-group-title {
+  margin: 1.25rem 0 0.75rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-mute);
+}
+
+.factor-w {
+  margin-left: 0.4rem;
+  font-style: normal;
+  font-size: 0.75rem;
+  color: var(--ink-mute);
+}
+
+.factor-fill.is-context {
+  background: linear-gradient(90deg, rgba(138, 155, 168, 0.55), rgba(61, 155, 143, 0.45));
+}
+
+.color-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.65rem 0 0.5rem;
+}
+
+.fold-status {
+  margin: 0.35rem 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--teal);
+}
+
+.fold-prov {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--line);
+}
+
+.fold-prov-exp {
+  border-color: rgba(61, 155, 143, 0.55);
+  color: #7fd4c8;
+}
+
+.fold-prov-afdb {
+  border-color: rgba(101, 203, 243, 0.55);
+  color: #65cbf3;
+}
+
+.fold-prov-api {
+  border-color: rgba(240, 160, 90, 0.55);
+  color: #f0a05a;
+}
+
+.fold-prov-approx {
+  border-color: rgba(138, 155, 168, 0.55);
+  color: #aab4bf;
+}
+
+.sg-deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+  margin: 0.45rem 0;
+  font-size: 0.82rem;
+  color: var(--ink-dim);
+}
+
+.sg-warnings {
+  margin: 0.5rem 0;
+  padding-left: 1.1rem;
+  color: var(--copper);
+  font-size: 0.85rem;
+}
+
+.mut-chip em {
+  margin-left: 0.25rem;
+  font-style: normal;
+  opacity: 0.65;
+  font-size: 0.72rem;
+}
+
+.wetlab-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.65rem 0.75rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.wetlab-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-mute);
+}
+
+.wetlab-form input,
+.wetlab-form select {
+  background: rgba(26, 33, 43, 0.85);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 0.45rem 0.55rem;
+  font-size: 0.9rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.wetlab-notes {
+  grid-column: 1 / -1;
+}
+
+.wetlab-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.benchmarks-panel {
+  margin: 1.75rem 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.benchmarks-panel header h3 {
+  font-family: var(--font-display);
+  margin: 0 0 0.35rem;
+}
+
+.benchmarks-panel header p {
+  color: var(--ink-dim);
+  margin: 0 0 0.85rem;
+}
+
+.bench-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .workspace-tab {
+    flex: 1 1 calc(50% - 0.4rem);
+    text-align: center;
+  }
+}
+
 .site-footer {
   display: flex;
   flex-wrap: wrap;

@@ -1,7 +1,6 @@
 import { Analyzer } from "@/components/Analyzer";
 import { ScienceNotes } from "@/components/ScienceNotes";
 import { TopNav } from "@/components/TopNav";
-import { WetLabPanel } from "@/components/WetLabPanel";
 import { APP_VERSION, LICENSE, REPO_URL } from "@/lib/version";
 
 export default function Home() {
@@ -20,8 +19,9 @@ export default function Home() {
           <p className="brand-mark">FlameGuard</p>
           <h1>Design peptides that resist the flame.</h1>
           <p className="lede">
-            Score fire-retardant chemistry, inspect 2D/3D structure, and redesign
-            under structural constraints — all from one sequence.
+            Score FR chemistry (separate from biophysics context), inspect
+            multi-source 2D/3D folds, and Pareto-redesign — zero local GPU,
+            core offline.
           </p>
           <div className="cta-row">
             <a href="#workspace" className="btn-primary">
@@ -70,8 +70,6 @@ export default function Home() {
       <Analyzer />
 
       <ScienceNotes />
-
-      <WetLabPanel />
 
       <footer className="site-footer">
         <span>FlameGuard v{APP_VERSION}</span>

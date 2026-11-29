@@ -93,7 +93,7 @@ export default function ScoreMechanismPage() {
           score. Click a bar label to jump to its full rationale and diagram.
         </p>
         <ul className="weight-bars" aria-label="Factor weight breakdown">
-          {FACTOR_EXPLAINERS.map((f) => (
+          {FACTOR_EXPLAINERS.filter((f) => f.group === "chemistry").map((f) => (
             <li key={f.key}>
               <div className="weight-head">
                 <a href={`#factor-${f.key}`}>{f.name}</a>
@@ -108,6 +108,10 @@ export default function ScoreMechanismPage() {
             </li>
           ))}
         </ul>
+        <p className="section-lede" style={{ marginTop: "1rem" }}>
+          Context metrics (charge, hydrophobicity, length) are shown below with
+          weight &quot;context&quot; — they do not enter the overall FR chemistry score.
+        </p>
       </section>
 
       <section className="score-section">

@@ -1,15 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AA } from "@/lib/aminoAcids";
-import { generateRoughPdb } from "@/lib/pdbGenerator";
+import {
+  foldOffline,
+  foldSequence,
+  provenanceBadgeClass,
+  type FoldColorMode,
+  type FoldResult,
+} from "@/lib/foldPipeline";
+import {
+  frRoleColor,
+  hydrophobicityColor,
+} from "@/lib/sasaApprox";
+import { confidenceColor } from "@/lib/structureConfidence";
 import type { SS } from "@/lib/secondaryStructure";
 
 type Props = {
   sequence: AA[];
   ss: SS[];
-  /** Smaller stage for side-by-side compare panes. */
   compact?: boolean;
+  /** Prefer online fold APIs when browser is online (default true). */
+  preferOnline?: boolean;
+  rcsbId?: string;
+  uniprotId?: string;
 };
 
 type ViewerApi = {
@@ -21,8 +35,6 @@ type ViewerApi = {
   rotate: (angle: number, axis: string) => void;
   resize?: () => void;
   setBackgroundColor?: (c: string) => void;
-  setView?: (view: number[]) => void;
-  getView?: () => number[];
 };
 
 type MolNS = {
@@ -39,6 +51,7 @@ function parseCa(pdb: string): [number, number, number][] {
   const out: [number, number, number][] = [];
   for (const line of pdb.split("\n")) {
     if (!line.startsWith("ATOM")) continue;
+    if (line.slice(12, 16).trim() !== "CA") continue;
     out.push([
       parseFloat(line.slice(30, 38)),
       parseFloat(line.slice(38, 46)),
@@ -118,14 +131,34 @@ function waitForSize(el: HTMLElement, signal: { cancelled: boolean }) {
   });
 }
 
-function colorFor(s: SS) {
+function colorForSs(s: SS) {
   return s === "H" ? "#ff6b35" : s === "E" ? "#3d9b8f" : "#8a9ba8";
+}
+
+function colorForResidue(
+  mode: FoldColorMode,
+  i: number,
+  aa: AA,
+  ss: SS[],
+  fold: FoldResult,
+): string {
+  if (mode === "ss") return colorForSs(ss[i] ?? "C");
+  if (mode === "confidence") {
+    return confidenceColor(fold.confidenceForColor[i] ?? 40);
+  }
+  if (mode === "hydrophobicity") return hydrophobicityColor(aa);
+  if (mode === "fr-role") return frRoleColor(aa);
+  // burial
+  const flag = fold.exposure[i]?.flag ?? "intermediate";
+  if (flag === "buried") return "#5b4b8a";
+  if (flag === "exposed") return "#3d9b8f";
+  return "#8a9ba8";
 }
 
 function drawFallback(
   canvas: HTMLCanvasElement,
   coords: [number, number, number][],
-  ss: SS[],
+  colors: string[],
   t: number,
   userYaw: number,
   userPitch: number,
@@ -191,7 +224,7 @@ function drawFallback(
   for (let i = 1; i < projected.length; i++) {
     const a = projected[i - 1];
     const b = projected[i];
-    ctx.strokeStyle = colorFor(ss[i] ?? "C");
+    ctx.strokeStyle = colors[i] ?? "#8a9ba8";
     ctx.beginPath();
     ctx.moveTo(cx + (a.x - midX) * scale, cy + (a.y - midY) * scale);
     ctx.lineTo(cx + (b.x - midX) * scale, cy + (b.y - midY) * scale);
@@ -202,21 +235,28 @@ function drawFallback(
     const p = projected[i];
     const x = cx + (p.x - midX) * scale;
     const y = cy + (p.y - midY) * scale;
-    ctx.fillStyle = colorFor(ss[i] ?? "C");
+    ctx.fillStyle = colors[i] ?? "#8a9ba8";
     ctx.beginPath();
     ctx.arc(x, y, 3.4, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
-export function Structure3D({ sequence, ss, compact = false }: Props) {
+export function Structure3D({
+  sequence,
+  ss,
+  compact = false,
+  preferOnline = true,
+  rcsbId,
+  uniprotId,
+}: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useRef<ViewerApi | null>(null);
   const interactingRef = useRef(false);
-  const pdbRef = useRef("");
-  const ssRef = useRef(ss);
+  const foldRef = useRef<FoldResult | null>(null);
+  const colorModeRef = useRef<FoldColorMode>("ss");
   const fallbackDragRef = useRef<{
     active: boolean;
     x: number;
@@ -227,17 +267,75 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
     sequence.length ? "loading" : "empty",
   );
   const [hint, setHint] = useState("Drag to orbit · scroll to zoom");
-  const confidence = "Low — local heuristic Cα trace";
+  const [fold, setFold] = useState<FoldResult | null>(null);
+  const [foldStatus, setFoldStatus] = useState<string>("");
+  const [colorMode, setColorMode] = useState<FoldColorMode>("ss");
 
-  const pdb = sequence.length ? generateRoughPdb(sequence, ss) : "";
-  pdbRef.current = pdb;
-  ssRef.current = ss;
+  // Instant offline fold so UI never waits on network for a first paint
+  const offlineFold = useMemo(
+    () => (sequence.length ? foldOffline(sequence, ss) : null),
+    [sequence, ss],
+  );
+
+  useEffect(() => {
+    colorModeRef.current = colorMode;
+  }, [colorMode]);
 
   useEffect(() => {
     if (!sequence.length) {
+      setFold(null);
+      foldRef.current = null;
       setMode("empty");
       return;
     }
+
+    let cancelled = false;
+    setFold(offlineFold);
+    foldRef.current = offlineFold;
+    setFoldStatus(
+      preferOnline
+        ? "Trying optional online fold (ESM Atlas / AFDB / RCSB)…"
+        : "Offline contact-relaxed fold",
+    );
+
+    if (!preferOnline) {
+      setFoldStatus("");
+      return;
+    }
+
+    void (async () => {
+      const remote = await foldSequence(sequence, ss, {
+        preferOnline: true,
+        rcsbId,
+        uniprotId,
+        timeoutMs: 20000,
+      });
+      if (cancelled) return;
+      setFold(remote);
+      foldRef.current = remote;
+      setFoldStatus(
+        remote.provenance === "contact-relaxed"
+          ? remote.onlineAttempted
+            ? "Online fold unavailable — using zero-GPU contact-relaxed approximation"
+            : ""
+          : `Loaded ${remote.provenanceLabel}`,
+      );
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sequence, ss, preferOnline, rcsbId, uniprotId, offlineFold]);
+
+  const pdb = fold?.pdb ?? "";
+  const activeSs = ss;
+
+  useEffect(() => {
+    if (!sequence.length || !fold) {
+      if (!sequence.length) setMode("empty");
+      return;
+    }
+    const activeFold = fold;
 
     let cancelled = false;
     let raf = 0;
@@ -261,15 +359,24 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
       setHint("Drag to orbit · scroll to zoom · double-click reset");
       const coords = parseCa(pdb);
       const tick = (now: number) => {
-        if (cancelled || !canvasRef.current) return;
+        if (cancelled || !canvasRef.current || !foldRef.current) return;
         const pose = fallbackPoseRef.current;
         const spin = interactingRef.current
           ? 0
           : ((now - start) / 1000) * 0.35;
+        const cols = sequence.map((aa, i) =>
+          colorForResidue(
+            colorModeRef.current,
+            i,
+            aa,
+            activeSs,
+            foldRef.current!,
+          ),
+        );
         drawFallback(
           canvasRef.current,
           coords,
-          ss,
+          cols,
           spin,
           pose.yaw,
           pose.pitch,
@@ -278,6 +385,19 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
         raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
+    }
+
+    function applyColors(viewer: ViewerApi, f: FoldResult, cm: FoldColorMode) {
+      for (let i = 0; i < sequence.length; i++) {
+        const color = colorForResidue(cm, i, sequence[i], activeSs, f);
+        viewer.setStyle(
+          { resi: i + 1 },
+          {
+            stick: { color, radius: 0.22 },
+            sphere: { scale: 0.42, color },
+          },
+        );
+      }
     }
 
     async function boot() {
@@ -301,18 +421,7 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
         });
         viewer.clear();
         viewer.addModel(pdb, "pdb");
-
-        // Backbone stick + Cα spheres, colored by secondary structure
-        for (let i = 0; i < ss.length; i++) {
-          const color = colorFor(ss[i] ?? "C");
-          viewer.setStyle(
-            { resi: i + 1 },
-            {
-              stick: { color, radius: 0.22 },
-              sphere: { scale: 0.42, color },
-            },
-          );
-        }
+        applyColors(viewer, activeFold, colorModeRef.current);
         viewer.zoomTo();
         viewer.resize?.();
         viewer.render();
@@ -320,7 +429,6 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
         setMode("3dmol");
         setHint("Drag to orbit · scroll to zoom");
 
-        // Ensure canvas fills after layout / font settle
         requestAnimationFrame(() => {
           viewer.resize?.();
           viewer.zoomTo();
@@ -369,7 +477,26 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
       viewerRef.current = null;
       if (hostRef.current) hostRef.current.innerHTML = "";
     };
-  }, [pdb, ss, sequence.length]);
+    // Re-init viewer when pdb changes; color mode updates handled separately
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdb, sequence, activeSs]);
+
+  // Live recolor without full remount
+  useEffect(() => {
+    if (!fold || !viewerRef.current || mode !== "3dmol") return;
+    const viewer = viewerRef.current;
+    for (let i = 0; i < sequence.length; i++) {
+      const color = colorForResidue(colorMode, i, sequence[i], activeSs, fold);
+      viewer.setStyle(
+        { resi: i + 1 },
+        {
+          stick: { color, radius: 0.22 },
+          sphere: { scale: 0.42, color },
+        },
+      );
+    }
+    viewer.render();
+  }, [colorMode, fold, sequence, activeSs, mode]);
 
   useEffect(() => {
     if (mode !== "fallback") return;
@@ -429,27 +556,28 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
     };
   }, [mode]);
 
-  function applySsStyles(viewer: ViewerApi, styles: SS[]) {
-    for (let i = 0; i < styles.length; i++) {
-      const color = colorFor(styles[i] ?? "C");
-      viewer.setStyle(
-        { resi: i + 1 },
-        {
-          stick: { color, radius: 0.22 },
-          sphere: { scale: 0.42, color },
-        },
-      );
-    }
-  }
-
   function resetView() {
-    if (mode === "3dmol" && viewerRef.current) {
+    if (mode === "3dmol" && viewerRef.current && foldRef.current) {
       const viewer = viewerRef.current;
-      const data = pdbRef.current;
-      // Reload model so orientation resets (zoomTo alone keeps prior rotation).
+      const f = foldRef.current;
       viewer.clear();
-      viewer.addModel(data, "pdb");
-      applySsStyles(viewer, ssRef.current);
+      viewer.addModel(f.pdb, "pdb");
+      for (let i = 0; i < sequence.length; i++) {
+        const color = colorForResidue(
+          colorModeRef.current,
+          i,
+          sequence[i],
+          activeSs,
+          f,
+        );
+        viewer.setStyle(
+          { resi: i + 1 },
+          {
+            stick: { color, radius: 0.22 },
+            sphere: { scale: 0.42, color },
+          },
+        );
+      }
       viewer.zoomTo();
       viewer.resize?.();
       viewer.render();
@@ -461,10 +589,28 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
     }
   }
 
+  const confLabel = fold
+    ? fold.confidenceIsPlddt
+      ? "Genuine pLDDT (remote / AFDB)"
+      : fold.provenance === "experimental"
+        ? "Experimental B-factors ≠ pLDDT"
+        : "Local confidence proxy — not pLDDT"
+    : "—";
+
   return (
     <div className={`structure-3d ${compact ? "is-compact" : ""}`}>
       <div className="viewer-meta">
-        <span className="badge">{confidence}</span>
+        {fold && (
+          <span
+            className={provenanceBadgeClass(fold.provenance)}
+            title={fold.provenanceDetail}
+          >
+            {fold.provenanceLabel}
+          </span>
+        )}
+        <span className="badge" title={fold?.provenanceDetail}>
+          {confLabel}
+        </span>
         <span className="mode-tag">
           {mode === "3dmol"
             ? "3Dmol.js (local)"
@@ -483,6 +629,35 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
       </div>
 
       {!compact && (
+        <div className="color-mode-row" role="group" aria-label="3D color mode">
+          {(
+            [
+              ["ss", "SS"],
+              ["confidence", fold?.confidenceIsPlddt ? "pLDDT" : "Confidence"],
+              ["hydrophobicity", "Hydrophobicity"],
+              ["fr-role", "FR roles"],
+              ["burial", "Buried/exposed"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={colorMode === id ? "chip-btn is-active" : "chip-btn"}
+              onClick={() => setColorMode(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {foldStatus && !compact && (
+        <p className="fold-status" role="status">
+          {foldStatus}
+        </p>
+      )}
+
+      {!compact && colorMode === "ss" && (
         <div className="ss-legend viewer-ss-legend" aria-hidden>
           <span>
             <i className="swatch helix" /> Helix
@@ -495,20 +670,33 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
           </span>
         </div>
       )}
+      {!compact && colorMode === "burial" && fold && (
+        <div className="ss-legend viewer-ss-legend" aria-hidden>
+          <span>
+            <i className="swatch" style={{ background: "#5b4b8a" }} /> Buried
+          </span>
+          <span>
+            <i className="swatch" style={{ background: "#8a9ba8" }} /> Intermediate
+          </span>
+          <span>
+            <i className="swatch" style={{ background: "#3d9b8f" }} /> Exposed
+          </span>
+          <span className="fine-print">Approx. neighbor-density SASA proxy</span>
+        </div>
+      )}
 
       <div
         ref={stageRef}
         className={`viewer-stage ${compact ? "is-compact" : ""} ${mode === "loading" ? "is-loading" : ""} ${mode === "empty" ? "is-empty" : ""}`}
       >
         {mode === "empty" && (
-          <p className="viewer-empty">Enter a sequence to render a rough Cα fold.</p>
+          <p className="viewer-empty">Enter a sequence to render a fold.</p>
         )}
         {mode === "loading" && (
           <p className="viewer-loading" role="status">
             Initializing 3D viewer…
           </p>
         )}
-        {/* Keep host mounted & sized — never display:none during init (that collapses WebGL). */}
         <div
           ref={hostRef}
           className="mol-host"
@@ -530,9 +718,10 @@ export function Structure3D({ sequence, ss, compact = false }: Props) {
       </div>
       {!compact && (
         <p className="fine-print">
-          Rough on-device fold from secondary-structure propensities. Not AlphaFold
-          / crystal data. Works offline via local PDB generation and a canvas
-          ribbon if 3Dmol cannot initialize.
+          Multi-source fold: optional online RCSB / AFDB / ESM Atlas when
+          available; otherwise zero-GPU contact-relaxed approximation (SS
+          blocks, contacts, steric repulsion). Local heuristics are never
+          labeled as real pLDDT. No local GPU.
         </p>
       )}
     </div>

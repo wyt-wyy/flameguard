@@ -1,6 +1,6 @@
-import type { AA } from "./aminoAcids";
+import { AA_PROPS, type AA } from "./aminoAcids";
 import { AA_CODES } from "./aminoAcids";
-import { analyzeFireRetardancy } from "./fireScore";
+import { analyzeFireRetardancy, type IntumescentSubscores } from "./fireScore";
 import {
   assessBiophysics,
   mutationBlocked,
@@ -17,8 +17,28 @@ import { predictSecondary, ssIdentity, type SS } from "./secondaryStructure";
  *   (c) minimal edits → maximize (1 − edits/n)
  *
  * Hard constraints: solubility/aggregation gate; max Cys additions.
- * Returns non-dominated set labeled conservative / balanced / aggressive FR.
+ * Returns non-dominated set labeled conservative / balanced / aggressive FR
+ * with **genuinely distinct** sequences when the frontier allows.
  */
+
+export type SubScoreDelta = {
+  charForming: number;
+  gasDilution: number;
+  acidCatalyst: number;
+};
+
+export type MutationContext = {
+  index: number;
+  from: AA;
+  to: AA;
+  ss: SS;
+  burialHint: "likely-buried" | "likely-exposed" | "unclear";
+};
+
+export type RedesignWarning = {
+  code: "free-cys" | "kr-loss-hydrophobic" | "kr-loss-aromatic";
+  message: string;
+};
 
 export type Suggestion = {
   id: string;
@@ -30,18 +50,20 @@ export type Suggestion = {
   approxRmsd: number;
   compositionDistance: number;
   mutations: { index: number; from: AA; to: AA }[];
+  mutationContexts: MutationContext[];
   rationale: string;
-  /** Pareto archetype when selected from frontier. */
   profile?: "conservative" | "balanced" | "aggressive";
   developability: number;
   editFraction: number;
   tradeoff: string;
   biophysicsPass: boolean;
+  subScoreDelta: SubScoreDelta;
+  intumescent: IntumescentSubscores;
+  warnings: RedesignWarning[];
 };
 
 export type ParetoResult = {
   frontier: Suggestion[];
-  /** Curated trio from frontier when available. */
   picks: {
     conservative?: Suggestion;
     balanced?: Suggestion;
@@ -53,6 +75,8 @@ export type ParetoResult = {
 };
 
 const BOOSTERS: AA[] = ["W", "Y", "F", "R", "H", "K", "N", "Q", "C", "S", "T", "P"];
+const HYDROPHOBIC = new Set<AA>(["A", "V", "I", "L", "M", "F", "W", "Y", "P"]);
+const AROMATIC = new Set<AA>(["F", "Y", "W", "H"]);
 
 function compositionDistance(a: AA[], b: AA[]): number {
   const counts = (seq: AA[]) => {
@@ -93,7 +117,6 @@ type Individual = {
 };
 
 function dominates(a: Individual, b: Individual): boolean {
-  // Maximize FR, maximize developability, minimize edits
   const betterOrEqual =
     a.fr >= b.fr && a.dev >= b.dev && a.edits <= b.edits;
   const strictlyBetter =
@@ -211,12 +234,77 @@ function mutateSeq(
     }
     next[i] = to;
   }
-  // Point repair: small chance revert random edit toward base (minimal-edit pressure)
   if (rnd() < 0.25) {
     const i = Math.floor(rnd() * next.length);
     next[i] = base[i];
   }
   return next;
+}
+
+function burialHint(seq: AA[], i: number, ss: SS[]): MutationContext["burialHint"] {
+  const hydro = AA_PROPS[seq[i]].hydrophobicity;
+  if (ss[i] === "H" || ss[i] === "E") {
+    if (hydro > 1.2) return "likely-buried";
+    if (hydro < -1.5) return "likely-exposed";
+  }
+  let neigh = 0;
+  let n = 0;
+  for (let j = Math.max(0, i - 2); j <= Math.min(seq.length - 1, i + 2); j++) {
+    if (j === i) continue;
+    neigh += AA_PROPS[seq[j]].hydrophobicity;
+    n += 1;
+  }
+  const mean = n ? neigh / n : 0;
+  if (mean > 1.5 && hydro > 0.5) return "likely-buried";
+  if (mean < -1 || hydro < -2) return "likely-exposed";
+  return "unclear";
+}
+
+function collectWarnings(base: AA[], mut: AA[]): RedesignWarning[] {
+  const warnings: RedesignWarning[] = [];
+  const cys = mut.filter((a) => a === "C").length;
+  if (cys % 2 === 1) {
+    warnings.push({
+      code: "free-cys",
+      message: `Odd Cys count (${cys}) — free thiol risk (oxidation / non-specific crosslinking).`,
+    });
+  }
+
+  for (let i = 0; i < base.length; i++) {
+    if (base[i] === mut[i]) continue;
+    if (base[i] !== "K" && base[i] !== "R") continue;
+    // Lost K/R in hydrophobic or aromatic neighborhood
+    let hydroN = 0;
+    let aromN = 0;
+    let n = 0;
+    for (let j = Math.max(0, i - 2); j <= Math.min(base.length - 1, i + 2); j++) {
+      if (j === i) continue;
+      n += 1;
+      if (HYDROPHOBIC.has(mut[j])) hydroN += 1;
+      if (AROMATIC.has(mut[j])) aromN += 1;
+    }
+    if (n && hydroN / n >= 0.5) {
+      warnings.push({
+        code: "kr-loss-hydrophobic",
+        message: `${base[i]}${i + 1}${mut[i]} removes charged K/R in a hydrophobic window — solubility / aggregation risk.`,
+      });
+    }
+    if (n && aromN / n >= 0.4) {
+      warnings.push({
+        code: "kr-loss-aromatic",
+        message: `${base[i]}${i + 1}${mut[i]} removes K/R near aromatics — may alter packing / cation–π context.`,
+      });
+    }
+  }
+
+  // Dedup by code+message
+  const seen = new Set<string>();
+  return warnings.filter((w) => {
+    const k = `${w.code}:${w.message}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 function toSuggestion(
@@ -231,14 +319,34 @@ function toSuggestion(
   const rmsd = approxRmsd(base, baseSS, ind.seq, nextSS);
   const compDist = compositionDistance(base, ind.seq);
   const mutations: Suggestion["mutations"] = [];
+  const mutationContexts: MutationContext[] = [];
   for (let i = 0; i < base.length; i++) {
     if (base[i] !== ind.seq[i]) {
       mutations.push({ index: i, from: base[i], to: ind.seq[i] });
+      mutationContexts.push({
+        index: i,
+        from: base[i],
+        to: ind.seq[i],
+        ss: nextSS[i] ?? "C",
+        burialHint: burialHint(ind.seq, i, nextSS),
+      });
     }
   }
   const editFraction = ind.edits / (base.length || 1);
-  const baseScore = analyzeFireRetardancy(base, { skipUncertainty: true }).overall;
-  const delta = ind.fr - baseScore;
+  const baseAnalysis = analyzeFireRetardancy(base, { skipUncertainty: true });
+  const mutAnalysis = analyzeFireRetardancy(ind.seq, { skipUncertainty: true });
+  const delta = mutAnalysis.overall - baseAnalysis.overall;
+  const subScoreDelta: SubScoreDelta = {
+    charForming:
+      mutAnalysis.intumescent.charForming.score -
+      baseAnalysis.intumescent.charForming.score,
+    gasDilution:
+      mutAnalysis.intumescent.gasDilution.score -
+      baseAnalysis.intumescent.gasDilution.score,
+    acidCatalyst:
+      mutAnalysis.intumescent.acidCatalyst.score -
+      baseAnalysis.intumescent.acidCatalyst.score,
+  };
   const tradeoff =
     profile === "conservative"
       ? `Few edits (${ind.edits}) preserving developability ${ind.dev}/100; modest FR gain.`
@@ -250,12 +358,13 @@ function toSuggestion(
     id,
     sequence: ind.seq.join(""),
     residues: ind.seq,
-    score: ind.fr,
+    score: mutAnalysis.overall,
     deltaScore: delta,
     ssIdentity: identity,
     approxRmsd: rmsd,
     compositionDistance: compDist,
     mutations,
+    mutationContexts,
     rationale:
       profile === "aggressive"
         ? "Pareto aggressive FR — maximize char/N chemistry under hard biophysics gates."
@@ -267,12 +376,72 @@ function toSuggestion(
     editFraction,
     tradeoff,
     biophysicsPass: true,
+    subScoreDelta,
+    intumescent: mutAnalysis.intumescent,
+    warnings: collectWarnings(base, ind.seq),
   };
 }
 
 /**
- * NSGA-II style search returning non-dominated redesigns + curated trio.
+ * Pick three genuinely distinct archetypes from the non-dominated set.
+ * Prefers unique sequences; falls back with diversity pressure on edits/FR.
  */
+function curateDistinctPicks(
+  base: AA[],
+  nd: Individual[],
+): ParetoResult["picks"] {
+  if (!nd.length) return {};
+
+  const byEdits = [...nd].sort((a, b) => a.edits - b.edits || b.fr - a.fr);
+  const byFr = [...nd].sort((a, b) => b.fr - a.fr || a.edits - b.edits);
+  const byBal = [...nd].sort((a, b) => {
+    const sa = a.fr + a.dev - a.edits * 3;
+    const sb = b.fr + b.dev - b.edits * 3;
+    return sb - sa;
+  });
+
+  const used = new Set<string>();
+  const take = (
+    ranked: Individual[],
+    prefer: (ind: Individual) => boolean,
+  ): Individual | undefined => {
+    for (const ind of ranked) {
+      const key = ind.seq.join("");
+      if (used.has(key)) continue;
+      if (!prefer(ind) && ranked.length > 1) continue;
+      used.add(key);
+      return ind;
+    }
+    // Relax prefer filter
+    for (const ind of ranked) {
+      const key = ind.seq.join("");
+      if (used.has(key)) continue;
+      used.add(key);
+      return ind;
+    }
+    return undefined;
+  };
+
+  const cons = take(byEdits, (ind) => ind.edits <= Math.max(1, Math.ceil(base.length * 0.08)));
+  const agg = take(byFr, (ind) => {
+    if (!cons) return true;
+    return ind.fr > cons.fr || ind.edits > cons.edits;
+  });
+  const bal = take(byBal, (ind) => {
+    if (!cons && !agg) return true;
+    // Prefer mid edit / mid FR band
+    const frs = nd.map((x) => x.fr);
+    const mid = (Math.min(...frs) + Math.max(...frs)) / 2;
+    return Math.abs(ind.fr - mid) <= Math.max(4, (Math.max(...frs) - Math.min(...frs)) * 0.35);
+  });
+
+  const picks: ParetoResult["picks"] = {};
+  if (cons) picks.conservative = toSuggestion(base, cons, "pf-cons", "conservative");
+  if (bal) picks.balanced = toSuggestion(base, bal, "pf-bal", "balanced");
+  if (agg) picks.aggressive = toSuggestion(base, agg, "pf-agg", "aggressive");
+  return picks;
+}
+
 export function suggestRedesignsPareto(
   seq: AA[],
   opts: {
@@ -302,7 +471,6 @@ export function suggestRedesignsPareto(
   let population: Individual[] = [];
   if (baseInd) population.push(baseInd);
 
-  // Seed with heuristic booster plans
   const weak = seq
     .map((_, i) => i)
     .sort((a, b) => {
@@ -349,7 +517,6 @@ export function suggestRedesignsPareto(
       if (child && child.edits > 0) offspring.push(child);
     }
     const combined = [...population, ...offspring];
-    // Dedup by sequence
     const bySeq = new Map<string, Individual>();
     for (const ind of combined) {
       const key = ind.seq.join("");
@@ -380,26 +547,14 @@ export function suggestRedesignsPareto(
     .slice(0, limit)
     .map((ind, i) => toSuggestion(seq, ind, `pf-${i}`));
 
-  // Curate conservative / balanced / aggressive from non-dominated set
-  const picks: ParetoResult["picks"] = {};
-  if (nd.length) {
-    const byEdits = [...nd].sort((a, b) => a.edits - b.edits || b.fr - a.fr);
-    const byFr = [...nd].sort((a, b) => b.fr - a.fr || a.edits - b.edits);
-    const byBal = [...nd].sort((a, b) => {
-      const sa = a.fr + a.dev - a.edits * 3;
-      const sb = b.fr + b.dev - b.edits * 3;
-      return sb - sa;
-    });
-    picks.conservative = toSuggestion(seq, byEdits[0], "pf-cons", "conservative");
-    picks.balanced = toSuggestion(seq, byBal[0], "pf-bal", "balanced");
-    picks.aggressive = toSuggestion(seq, byFr[0], "pf-agg", "aggressive");
-  }
+  const picks = curateDistinctPicks(seq, nd);
 
-  // Ensure curated picks appear in frontier list for UI
   const merged = new Map<string, Suggestion>();
-  for (const s of frontier) merged.set(s.sequence, s);
   for (const s of Object.values(picks)) {
     if (s) merged.set(s.sequence, s);
+  }
+  for (const s of frontier) {
+    if (!merged.has(s.sequence)) merged.set(s.sequence, s);
   }
 
   return {
@@ -411,9 +566,6 @@ export function suggestRedesignsPareto(
   };
 }
 
-/**
- * Backward-compatible API used by Analyzer — returns Pareto curated + frontier.
- */
 export function suggestRedesigns(seq: AA[], limit = 4): Suggestion[] {
   const result = suggestRedesignsPareto(seq, { limit });
   const ordered: Suggestion[] = [];
