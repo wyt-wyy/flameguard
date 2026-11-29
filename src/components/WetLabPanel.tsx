@@ -1,33 +1,175 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { downloadText, stamp } from "@/lib/export";
 import {
+  addWetLabRow,
+  clearWetLabRows,
+  deleteWetLabRow,
   EXTERNAL_ALP_EXAMPLE,
-  FLAMEGUARD_WETLAB_RESULTS,
+  loadWetLabRows,
+  WETLAB_ASSAYS,
   WETLAB_SCHEMA_SAMPLE,
+  wetLabToCsv,
+  wetLabToJson,
+  type WetLabAssayKind,
+  type WetLabResultRow,
 } from "@/lib/wetlab";
 
-export function WetLabPanel() {
-  const rows = FLAMEGUARD_WETLAB_RESULTS;
+type Props = {
+  defaultSequence?: string;
+};
+
+export function WetLabPanel({ defaultSequence = "" }: Props) {
+  const [rows, setRows] = useState<WetLabResultRow[]>([]);
+  const [designId, setDesignId] = useState("FG-USER");
+  const [sequence, setSequence] = useState(defaultSequence);
+  const [assay, setAssay] = useState<WetLabAssayKind>("TGA");
+  const [metric, setMetric] = useState("residual char");
+  const [value, setValue] = useState("");
+  const [unit, setUnit] = useState("wt%");
+  const [notes, setNotes] = useState("");
+
+  useEffect(() => {
+    setRows(loadWetLabRows());
+  }, []);
+
+  useEffect(() => {
+    if (defaultSequence) setSequence(defaultSequence);
+  }, [defaultSequence]);
+
   const empty = rows.length === 0;
+  const display = empty ? WETLAB_SCHEMA_SAMPLE : rows;
+
+  function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = value.trim() === "" ? null : Number(value);
+    if (value.trim() !== "" && !Number.isFinite(parsed)) return;
+    const next = addWetLabRow({
+      designId: designId.trim() || "FG-USER",
+      sequence: sequence.trim(),
+      assay,
+      metric: metric.trim() || assay,
+      value: parsed,
+      unit: unit.trim(),
+      notes: notes.trim(),
+    });
+    setRows(next);
+    setValue("");
+    setNotes("");
+  }
+
+  function handleExportCsv() {
+    downloadText(stamp("flameguard-wetlab", "csv"), wetLabToCsv(rows), "text/csv");
+  }
+
+  function handleExportJson() {
+    downloadText(
+      stamp("flameguard-wetlab", "json"),
+      wetLabToJson(rows),
+      "application/json",
+    );
+  }
 
   return (
     <section id="wetlab" className="wetlab">
       <header>
         <h2>Wet-lab results</h2>
         <p>
-          Intended path for burnt-net, LOI, UL-94, TGA, or cone-calorimetry
-          measurements on FlameGuard designs. Heuristic scores are not substitutes
-          for these assays.
+          Log TGA, LOI, UL-94, burnt-net, or cone-calorimetry measurements on
+          FlameGuard designs. Stored in localStorage on this device. Heuristic
+          scores are not substitutes for these assays.
         </p>
       </header>
 
+      <form className="wetlab-form" onSubmit={handleAdd}>
+        <label>
+          Design ID
+          <input
+            value={designId}
+            onChange={(e) => setDesignId(e.target.value)}
+            placeholder="FG-…"
+          />
+        </label>
+        <label>
+          Sequence
+          <input
+            value={sequence}
+            onChange={(e) => setSequence(e.target.value)}
+            placeholder="Optional AA sequence"
+          />
+        </label>
+        <label>
+          Assay
+          <select
+            value={assay}
+            onChange={(e) => setAssay(e.target.value as WetLabAssayKind)}
+          >
+            {WETLAB_ASSAYS.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Metric
+          <input value={metric} onChange={(e) => setMetric(e.target.value)} />
+        </label>
+        <label>
+          Value
+          <input
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            inputMode="decimal"
+            placeholder="numeric"
+          />
+        </label>
+        <label>
+          Unit
+          <input value={unit} onChange={(e) => setUnit(e.target.value)} />
+        </label>
+        <label className="wetlab-notes">
+          Notes
+          <input value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </label>
+        <div className="wetlab-form-actions">
+          <button type="submit" className="btn-apply">
+            Add row
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={handleExportCsv}
+            disabled={empty}
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={handleExportJson}
+            disabled={empty}
+          >
+            Export JSON
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => setRows(clearWetLabRows())}
+            disabled={empty}
+          >
+            Clear
+          </button>
+        </div>
+      </form>
+
       {empty ? (
         <div className="wetlab-empty">
-          <p className="wetlab-empty-title">No FlameGuard assay data yet</p>
+          <p className="wetlab-empty-title">No user assay rows yet</p>
           <p>
-            When real measurements exist, they will appear in the table below.
-            Until then, the schema sample shows the expected columns — values stay
-            empty on purpose.
+            Add measured TGA / LOI / UL-94 / burnt-net / cone values above.
+            Schema sample shows expected columns until you log the first row.
           </p>
         </div>
       ) : null}
@@ -41,20 +183,30 @@ export function WetLabPanel() {
               <th>Metric</th>
               <th>Value</th>
               <th>Notes</th>
+              <th />
             </tr>
           </thead>
           <tbody>
-            {(empty ? WETLAB_SCHEMA_SAMPLE : rows).map((r) => (
+            {display.map((r) => (
               <tr key={r.id} className={empty ? "is-schema" : undefined}>
                 <td>
                   <code>{r.designId}</code>
                 </td>
                 <td>{r.assay}</td>
                 <td>{r.metric}</td>
-                <td>
-                  {r.value == null ? "—" : `${r.value} ${r.unit}`}
-                </td>
+                <td>{r.value == null ? "—" : `${r.value} ${r.unit}`}</td>
                 <td>{r.notes}</td>
+                <td>
+                  {!empty && r.source === "user" ? (
+                    <button
+                      type="button"
+                      className="chip-btn"
+                      onClick={() => setRows(deleteWetLabRow(r.id))}
+                    >
+                      Delete
+                    </button>
+                  ) : null}
+                </td>
               </tr>
             ))}
           </tbody>

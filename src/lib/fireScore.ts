@@ -28,47 +28,42 @@ export {
 } from "./pyrolysis";
 
 /**
- * Factor keys for the pyrolysis / intumescent FR model (v2).
+ * Factor keys for the pyrolysis / intumescent FR model (v2.1).
  *
- * Physical basis (not magic numbers):
- * - Char-forming: aromatic / heteroaromatic residue density + crosslinking
- *   correlates with TGA residual char in bio-macromolecules
- *   (Alongi et al., Polym Degrad Stab; protein char reviews).
- * - Gas-phase dilution: elemental N mass fraction → inert N-containing volatiles
- *   (intumescent N-synergist literature; melamine-class analogs).
- * - Condensed-phase acid/catalyst: native Brønsted acids (D/E), poly-S/T
- *   dehydration, CK2 S/T-X-X-D/E motifs as *potential* phospho-acid sites
- *   (PTM phosphorylation is NOT assumed unless marked).
+ * FR chemistry factors only enter `overall`. Context metrics (charge window,
+ * hydrophobicity packing cue, chain-length fitness) are reported separately
+ * so they cannot contradict char / aromatic chemistry sub-scores.
  */
-export type FactorKey =
+export type ChemistryFactorKey =
   | "char"
   | "gasDilution"
   | "acidCatalyst"
   | "aromatic"
   | "nitrogen"
-  | "charge"
-  | "hydrophobic"
-  | "crosslink"
-  | "length";
+  | "crosslink";
+
+export type ContextFactorKey = "charge" | "hydrophobic" | "length";
+
+export type FactorKey = ChemistryFactorKey | ContextFactorKey;
 
 export type Factor = {
   key: FactorKey;
   label: string;
   /** Normalized sub-score 0–100. */
   score: number;
+  /** Weight in overall FR score; 0 for context-only factors. */
   weight: number;
   detail: string;
   /** Raw physical metric before normalization (when applicable). */
   raw?: number;
   rawUnit?: string;
+  /** chemistry = FR overall; context = biophysics/length cues (not in overall). */
+  group: "chemistry" | "context";
 };
 
 export type IntumescentSubscores = {
-  /** Char-Forming Potential — condensed-phase barrier proxy. */
   charForming: { raw: number; score: number; detail: string };
-  /** Gas-Phase Dilution — N mass fraction driven. */
   gasDilution: { raw: number; score: number; detail: string };
-  /** Condensed-Phase Acid/Catalyst — native acids + poly-S/T + CK2 motifs. */
   acidCatalyst: {
     raw: number;
     score: number;
@@ -76,15 +71,20 @@ export type IntumescentSubscores = {
     ck2Sites: number;
     polySTRuns: number;
     acidicFraction: number;
-    /** True only if caller marked PTM phosphosites; native sequence never assumes P. */
     ptmPhosphorylationAssumed: boolean;
   };
 };
 
 export type FireAnalysis = {
   overall: number;
+  /** Alias of overall — FR chemistry only (excludes length/charge/hydro context). */
+  chemistryScore: number;
   grade: string;
   factors: Factor[];
+  /** Factors that enter overall (weights sum to 1). */
+  chemistryFactors: Factor[];
+  /** Biophysics / length context — displayed separately, weight 0. */
+  contextFactors: Factor[];
   composition: Record<string, number>;
   elemental: ElementalComposition;
   intumescent: IntumescentSubscores;
@@ -102,17 +102,11 @@ export type FireAnalysis = {
 };
 
 export type AnalyzeOptions = {
-  /** Optional seed for Monte Carlo UQ (default 42). */
   seed?: number;
-  /** Marked PTM phosphosite indices (0-based). Native seq never assumes phosphorylation. */
   ptmPhosphoSites?: number[];
-  /** Allow Tier-2 optional extensions when available (still CPU / API only). */
   enableTier2?: boolean;
-  /** Override biophysics hard blocks (still reported). */
   overrideBiophysics?: boolean;
-  /** Skip Monte Carlo UQ (use point estimate only) — for inner redesign loops. */
   skipUncertainty?: boolean;
-  /** MC sample count when UQ enabled (default 48). */
   uncertaintySamples?: number;
 };
 
@@ -145,6 +139,10 @@ function normalizeAcidScore(raw: number): number {
 /**
  * Research FR model grounded in bio-macromolecule pyrolysis / intumescent chemistry.
  * Always-on Tier-1 biophysics + UQ; Tier-2 optional and never required.
+ *
+ * v2.1: aromatic & nitrogen sub-scores are monotonic with chemistry (aligned with
+ * char / gas dilution) — no opposing “sweet-spot window” that contradicts CFP.
+ * Charge, hydrophobicity, and length are context-only (not in overall).
  */
 export function analyzeFireRetardancy(
   seq: AA[],
@@ -190,21 +188,27 @@ export function analyzeFireRetardancy(
   const gasScore = normalizeGasScore(gpdRaw);
   const acidScore = normalizeAcidScore(acid.raw);
 
-  // Legacy / supporting chemistry windows (transparent; lower weight than intumescent core)
-  const aromaticScore = clamp01(1 - Math.abs(aromaticFraction - 0.22) / 0.28) * 100;
-  const nitrogenScore = clamp01(1 - Math.abs(nitrogenFraction - 0.28) / 0.32) * 100;
+  // Monotonic with aromatic density — aligned with CFP (no opposing window)
+  const aromaticScore = Math.round(clamp01(aromaticFraction / 0.32) * 100);
+  // Monotonic with N-rich motif density — consistent with gas-phase N story
+  const nitrogenScore = Math.round(clamp01(nitrogenFraction / 0.4) * 100);
+
+  // Context-only (not in overall FR chemistry score)
   const chargeBalance = clamp01(1 - Math.abs(netCharge / n) / 0.45);
   const chargeDensity = clamp01(chargeAbs / n / 0.55);
-  const chargeScore = (0.55 * chargeBalance + 0.45 * chargeDensity) * 100;
-  const hydroScore = clamp01(1 - Math.abs(meanHydrophobicity - 0.2) / 3.2) * 100;
+  const chargeScore = Math.round((0.55 * chargeBalance + 0.45 * chargeDensity) * 100);
+  const hydroScore = Math.round(
+    clamp01(1 - Math.abs(meanHydrophobicity - 0.2) / 3.2) * 100,
+  );
   const cysFrac = cys / n;
   const stFrac = serThr / n;
   const proFrac = pro / n;
-  const crosslinkScore =
+  const crosslinkScore = Math.round(
     (clamp01(cysFrac / 0.08) * 0.45 +
       clamp01(stFrac / 0.18) * 0.35 +
       clamp01(proFrac / 0.1) * 0.2) *
-    100;
+      100,
+  );
 
   let lengthScore = 40;
   if (n >= 12 && n <= 200) {
@@ -213,6 +217,7 @@ export function analyzeFireRetardancy(
   } else if (n > 200) {
     lengthScore = Math.max(45, 90 - (n - 200) * 0.15);
   }
+  lengthScore = Math.round(lengthScore);
 
   const intumescent: IntumescentSubscores = {
     charForming: {
@@ -237,15 +242,16 @@ export function analyzeFireRetardancy(
   };
 
   /**
-   * Weights (sum = 1): intumescent triad dominates (0.55); supporting chemistry
-   * retained for continuity with v1 UX. See MODEL_CARD.md for derivation.
+   * Chemistry weights (sum = 1). Context factors have weight 0.
+   * Intumescent triad dominates; aromatic/nitrogen aligned with char/gas.
    */
-  const factors: Factor[] = [
+  const chemistryFactors: Factor[] = [
     {
       key: "char",
       label: "Char-forming potential",
       score: charScore,
-      weight: 0.22,
+      weight: 0.28,
+      group: "chemistry",
       raw: cfpRaw,
       rawUnit: "CFP index 0–1",
       detail: intumescent.charForming.detail,
@@ -254,7 +260,8 @@ export function analyzeFireRetardancy(
       key: "gasDilution",
       label: "Gas-phase dilution (N)",
       score: gasScore,
-      weight: 0.18,
+      weight: 0.22,
+      group: "chemistry",
       raw: elemental.massPercent.N,
       rawUnit: "N wt%",
       detail: intumescent.gasDilution.detail,
@@ -263,7 +270,8 @@ export function analyzeFireRetardancy(
       key: "acidCatalyst",
       label: "Condensed-phase acid / catalyst",
       score: acidScore,
-      weight: 0.15,
+      weight: 0.18,
+      group: "chemistry",
       raw: acid.raw,
       rawUnit: "CAC index 0–1",
       detail: intumescent.acidCatalyst.detail,
@@ -271,56 +279,67 @@ export function analyzeFireRetardancy(
     {
       key: "aromatic",
       label: "Aromatic / char precursors",
-      score: Math.round(aromaticScore),
-      weight: 0.12,
+      score: aromaticScore,
+      weight: 0.14,
+      group: "chemistry",
       raw: aromaticFraction,
       rawUnit: "aromatic-weighted fraction",
-      detail: `${(aromaticFraction * 100).toFixed(1)}% aromatic-weighted (F/Y/W/H).`,
+      detail: `${(aromaticFraction * 100).toFixed(1)}% aromatic-weighted (F/Y/W/H) — monotonic with CFP (no opposing window).`,
     },
     {
       key: "nitrogen",
       label: "Nitrogen-rich motifs",
-      score: Math.round(nitrogenScore),
-      weight: 0.1,
+      score: nitrogenScore,
+      weight: 0.12,
+      group: "chemistry",
       raw: nitrogenFraction,
       rawUnit: "N-rich residue fraction",
-      detail: `${(nitrogenFraction * 100).toFixed(1)}% N-rich (R/K/H/N/Q/W).`,
-    },
-    {
-      key: "charge",
-      label: "Charge balance",
-      score: Math.round(chargeScore),
-      weight: 0.08,
-      detail: `Net charge ${netCharge >= 0 ? "+" : ""}${netCharge.toFixed(1)}; density ${(chargeAbs / n).toFixed(2)} / residue.`,
-    },
-    {
-      key: "hydrophobic",
-      label: "Hydrophobic packing",
-      score: Math.round(hydroScore),
-      weight: 0.06,
-      raw: meanHydrophobicity,
-      rawUnit: "mean Kyte–Doolittle",
-      detail: `Mean Kyte–Doolittle ${meanHydrophobicity.toFixed(2)}.`,
+      detail: `${(nitrogenFraction * 100).toFixed(1)}% N-rich (R/K/H/N/Q/W) — monotonic with gas-N chemistry.`,
     },
     {
       key: "crosslink",
       label: "Crosslink / dehydrate",
-      score: Math.round(crosslinkScore),
-      weight: 0.05,
+      score: crosslinkScore,
+      weight: 0.06,
+      group: "chemistry",
       detail: `Cys ${cys}, Ser/Thr ${serThr}, Pro ${pro}.`,
-    },
-    {
-      key: "length",
-      label: "Chain length fitness",
-      score: Math.round(lengthScore),
-      weight: 0.04,
-      detail: `${seq.length} residues. Preferred window ≈ 20–80 aa; capacity 200 aa.`,
     },
   ];
 
-  const overall = Math.round(
-    factors.reduce((s, f) => s + f.score * f.weight, 0),
+  const contextFactors: Factor[] = [
+    {
+      key: "charge",
+      label: "Charge balance (context)",
+      score: chargeScore,
+      weight: 0,
+      group: "context",
+      detail: `Net charge ${netCharge >= 0 ? "+" : ""}${netCharge.toFixed(1)}; density ${(chargeAbs / n).toFixed(2)} / residue. Developability cue — not in FR chemistry overall.`,
+    },
+    {
+      key: "hydrophobic",
+      label: "Hydrophobic packing (context)",
+      score: hydroScore,
+      weight: 0,
+      group: "context",
+      raw: meanHydrophobicity,
+      rawUnit: "mean Kyte–Doolittle",
+      detail: `Mean Kyte–Doolittle ${meanHydrophobicity.toFixed(2)}. Context for solubility / packing — not in FR chemistry overall.`,
+    },
+    {
+      key: "length",
+      label: "Chain length fitness (context)",
+      score: lengthScore,
+      weight: 0,
+      group: "context",
+      detail: `${seq.length} residues. Preferred window ≈ 20–80 aa; capacity 200 aa. Regime cue — not in FR chemistry overall.`,
+    },
+  ];
+
+  const factors = [...chemistryFactors, ...contextFactors];
+  const chemistryScore = Math.round(
+    chemistryFactors.reduce((s, f) => s + f.score * f.weight, 0),
   );
+  const overall = chemistryScore;
 
   const interpretation: string[] = [];
   if (overall >= 70) {
@@ -337,12 +356,15 @@ export function analyzeFireRetardancy(
     );
   }
 
-  const weakest = [...factors].sort((a, b) => a.score - b.score).slice(0, 2);
+  const weakest = [...chemistryFactors].sort((a, b) => a.score - b.score).slice(0, 2);
   interpretation.push(
-    `Lowest factors: ${weakest.map((w) => w.label.toLowerCase()).join(" and ")}.`,
+    `Lowest chemistry factors: ${weakest.map((w) => w.label.toLowerCase()).join(" and ")}.`,
   );
   interpretation.push(
     `Elemental mass % — C ${elemental.massPercent.C.toFixed(1)}, H ${elemental.massPercent.H.toFixed(1)}, N ${elemental.massPercent.N.toFixed(1)}, O ${elemental.massPercent.O.toFixed(1)}, S ${elemental.massPercent.S.toFixed(1)}.`,
+  );
+  interpretation.push(
+    "Overall is FR chemistry only; charge / hydrophobicity / length are context (biophysics & regime handle developability).",
   );
   if (!acid.ptmPhosphorylationAssumed && acid.ck2Sites > 0) {
     interpretation.push(
@@ -377,8 +399,11 @@ export function analyzeFireRetardancy(
 
   return {
     overall,
+    chemistryScore,
     grade: gradeFrom(overall),
     factors,
+    chemistryFactors,
+    contextFactors,
     composition,
     elemental,
     intumescent,
@@ -388,7 +413,7 @@ export function analyzeFireRetardancy(
     nitrogenFraction,
     interpretation,
     modelNote:
-      "Pyrolysis / polymer-chemistry FR model (elemental mass %, intumescent sub-scores) — not wet-lab LOI, UL-94, or cone calorimetry. Tier-1 biophysics always on; Tier-2 optional CPU/API only.",
+      "Pyrolysis FR chemistry (elemental mass %, intumescent sub-scores) separated from biophysics/length context — not wet-lab LOI, UL-94, TGA, or cone calorimetry. Tier-1 offline; Tier-2 optional CPU/API. Zero local GPU.",
     modelVersion: MODEL_VERSION,
     regime,
     biophysics,

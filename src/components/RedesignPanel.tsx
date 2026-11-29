@@ -1,5 +1,9 @@
 "use client";
 
+import { buildDesignCard, designCardToJson, designCardToMarkdown } from "@/lib/designCard";
+import { analyzeFireRetardancy } from "@/lib/fireScore";
+import { downloadText, stamp } from "@/lib/export";
+import { sanitizeSequence } from "@/lib/sanitize";
 import type { Suggestion } from "@/lib/redesign";
 
 type Props = {
@@ -30,11 +34,33 @@ function DiffSeq({ original, next }: { original: string; next: string }) {
   return <code className="diff-seq">{nodes}</code>;
 }
 
+function fmtDelta(n: number) {
+  return `${n >= 0 ? "+" : ""}${n}`;
+}
+
 function copyMutations(s: Suggestion) {
   const text = s.mutations
     .map((m) => `${m.from}${m.index + 1}${m.to}`)
     .join(", ");
   void navigator.clipboard?.writeText(text);
+}
+
+function exportDesignCardFor(s: Suggestion) {
+  const residues = sanitizeSequence(s.sequence).cleaned;
+  const analysis = analyzeFireRetardancy(residues, { skipUncertainty: false });
+  const card = buildDesignCard({
+    sequence: s.sequence,
+    residues,
+    analysis,
+    suggestion: s,
+    host: "ecoli",
+  });
+  downloadText(stamp("flameguard-design", "json"), designCardToJson(card), "application/json");
+  downloadText(
+    stamp("flameguard-design", "md"),
+    designCardToMarkdown(card),
+    "text/markdown",
+  );
 }
 
 export function RedesignPanel({
@@ -60,9 +86,9 @@ export function RedesignPanel({
     <div className="redesign-panel">
       <p className="redesign-intro">
         Multi-objective Pareto redesign (NSGA-II style, CPU): maximize FR
-        chemistry and developability while minimizing edits. Hard constraints
-        block poor solubility / excess Cys. Labels: conservative · balanced ·
-        aggressive FR.
+        chemistry and developability while minimizing edits. Tiers are forced
+        distinct when the frontier allows. Per-sub-score deltas and
+        buried/exposed/SS context shown per mutation.
       </p>
       <ul className="suggestion-list">
         {suggestions.map((s, idx) => (
@@ -88,13 +114,38 @@ export function RedesignPanel({
               <span>SS identity {(s.ssIdentity * 100).toFixed(0)}%</span>
               <span>Rough RMSD {s.approxRmsd.toFixed(2)} Å</span>
             </div>
+            <div className="sg-deltas" aria-label="Intumescent sub-score deltas">
+              <span title="Char-forming Δ">
+                Char {fmtDelta(s.subScoreDelta.charForming)}
+              </span>
+              <span title="Gas-phase dilution Δ">
+                Gas-N {fmtDelta(s.subScoreDelta.gasDilution)}
+              </span>
+              <span title="Acid/catalyst Δ">
+                Acid {fmtDelta(s.subScoreDelta.acidCatalyst)}
+              </span>
+            </div>
             <p className="sg-rationale">{s.tradeoff || s.rationale}</p>
+            {s.warnings.length > 0 && (
+              <ul className="sg-warnings">
+                {s.warnings.map((w) => (
+                  <li key={w.message}>{w.message}</li>
+                ))}
+              </ul>
+            )}
             <div className="sg-mutations">
-              {s.mutations.map((m) => (
-                <span key={`${m.index}-${m.to}`} className="mut-chip">
+              {s.mutationContexts.map((m) => (
+                <span
+                  key={`${m.index}-${m.to}`}
+                  className="mut-chip"
+                  title={`SS ${m.ss} · ${m.burialHint}`}
+                >
                   {m.from}
                   {m.index + 1}
                   {m.to}
+                  <em>
+                    {m.ss}/{m.burialHint === "likely-buried" ? "bur" : m.burialHint === "likely-exposed" ? "exp" : "?"}
+                  </em>
                 </span>
               ))}
               <button
@@ -115,6 +166,13 @@ export function RedesignPanel({
                   Compare structures
                 </button>
               )}
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => exportDesignCardFor(s)}
+              >
+                Design card + codon
+              </button>
               <button
                 type="button"
                 className="btn-apply"

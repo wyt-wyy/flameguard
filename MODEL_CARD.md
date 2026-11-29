@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Model id | `fr-pyrolysis-v2.0` |
-| App version | `0.3.0` |
-| Table hash | `elemental-ciaaw-intumescent-v2` |
-| Compute | **Zero GPU** — Tier-1 always offline CPU; Tier-2 optional CPU/API |
+| Model id | `fr-pyrolysis-v2.1` |
+| App version | `0.4.0` |
+| Table hash | `elemental-ciaaw-intumescent-v2.1` |
+| Compute | **Zero local GPU** — Tier-1 always offline CPU; optional online fold APIs; Tier-2 optional CPU/API |
 | License | Apache-2.0 |
 
 ## Intended use
@@ -51,17 +51,23 @@ with CIAAW atomic weights. Also report molar \(N/C\) and \(S/C\).
 
 where \(a\) = acidic (D/E) cue, \(p\) = poly-S/T runs, \(k\) = CK2 motif density cue, \(t\) = **PTM phospho credit (0 unless marked)**.
 
-### Overall score
+### Overall score (chemistry only)
 
 ```
 overall = round(
-  0.22·char + 0.18·gasDilution + 0.15·acidCatalyst
-  + 0.12·aromatic + 0.10·nitrogen + 0.08·charge
-  + 0.06·hydrophobic + 0.05·crosslink + 0.04·length
+  0.28·char + 0.22·gasDilution + 0.18·acidCatalyst
+  + 0.14·aromatic + 0.12·nitrogen + 0.06·crosslink
 )
 ```
 
-Weights sum to 1.0. Physical basis: intumescent triad (char / N-gas / acid) dominates; supporting factors keep v1 UX continuity. See `docs/HEURISTIC.md` and `/score`.
+Weights sum to 1.0. **Aromatic** and **nitrogen** factors are monotonic with density (aligned with CFP / gas-N) — no opposing sweet-spot windows. Charge, hydrophobicity, and length are **context** (weight 0) and shown separately from FR chemistry. Biophysics / developability are gated outside the overall.
+
+## Structure (zero local GPU)
+
+1. Optional online: RCSB (experimental), AFDB (UniProt), or ESM Atlas ESMFold → real PDB + genuine pLDDT when applicable.
+2. Offline fallback: contact-map-guided spring + excluded-volume Cα relaxation (SS blocks, hydrophobic contacts, peptide geometry, steric repulsion).
+3. Provenance badges: Experimental / AFDB / Remote Fold API vs Zero-GPU Contact-Relaxed Approximation.
+4. Local confidence proxies are **never** labeled as real pLDDT.
 
 ## Biophysics (Tier-1 gates)
 
@@ -76,18 +82,11 @@ Monte Carlo residue perturbations → 90% interval + High/Medium/Low tier from r
 Curated TGA/LOI literature midpoints in `validation/protein_tga_loi_set.json`. Run:
 
 ```bash
-python3 run_benchmarks.py
+npm run benchmarks
 ```
 
-Reports Spearman ρ, Pearson r, RMSE (calibrated), and `benchmarks/calibration_plot.svg`.
+Reports Spearman ρ, Pearson r, calibrated RMSE, and a calibration SVG. **Non-claims:** correlative TGA rank-order only — not LOI / UL-94 / cone replacements.
 
-## Limits
+## Redesign & wet-lab
 
-- Not LOI / UL-94 / cone / burnt-net prediction.
-- Structure is Chou–Fasman + local Cα — not AlphaFold.
-- Optional ESM-2 CPU / ESMFold API never required for core.
-- Validation sequences are composition-representative fragments with literature-typical TGA midpoints.
-
-## Reproducibility
-
-Design cards embed model version, table hash, seed, mode badge, UQ interval, and codon DNA (E. coli / Pichia). CLI: `npx tsx scripts/cli.ts`. API: `POST /api/screen`.
+NSGA-II-style Pareto with distinct conservative / balanced / aggressive tiers, per-sub-score deltas, free-Cys and K/R-loss warnings, Design Cards + codon DNA, user wet-lab log (localStorage, CSV/JSON).

@@ -1,19 +1,18 @@
 # FlameGuard
 
-Zero-GPU fire-retardant peptide / protein design workspace — pyrolysis chemistry, biophysics gates, Pareto redesign, empirical benchmarks, wet-lab export.
+Zero-GPU fire-retardant peptide / protein design workspace — pyrolysis chemistry, biophysics gates, multi-source 3D folds, Pareto redesign, empirical benchmarks, wet-lab export.
 
-**Live:** https://flameguard.apps.grok.bot · **License:** Apache-2.0 · **Version:** 0.3.0 · **Model:** `fr-pyrolysis-v2.0`
+**Live:** https://flameguard.apps.grok.bot · **License:** Apache-2.0 · **Version:** 0.4.0 · **Model:** `fr-pyrolysis-v2.1`
 
 ## Features
 
-- **Pyrolysis FR model** — exact elemental mass % (C/H/N/O/S) with peptide-bond water accounting; intumescent sub-scores (char-forming, gas-phase N dilution, condensed-phase acid/catalyst with CK2 vs PTM-P distinction); raw metrics + normalized scores.
-- **Tier-1 biophysics (always on, offline)** — GRAVY, KD windows, pI/charge pH 7, instability index, unpaired Cys / hydrophobic-patch penalties; buried-core / SS-breaker mutation blocks.
-- **Tier-2 optional** — small ESM-2 CPU or ESMFold/Atlas API adapters (never required; mode badge on every result).
-- **Pareto redesign (CPU NSGA-II)** — FR chemistry · developability · minimal edits; conservative / balanced / aggressive picks with trade-off text.
-- **UQ** — High/Medium/Low confidence + Monte Carlo sensitivity intervals.
-- **Benchmarks** — curated TGA/LOI literature set; Spearman / Pearson / RMSE + calibration plot.
-- **Wet-lab export** — codon-optimized DNA (E. coli / Pichia), Design Card JSON/Markdown, FASTA/CSV; CLI + `POST /api/screen`.
-- **Structure / UX** — 2D+3D local views, temperature schematic, composition panel, transparent `/score` page.
+- **Pyrolysis FR model (v2.1)** — exact elemental mass %; intumescent sub-scores; **chemistry-only overall** (aromatic/nitrogen monotonic with char/gas — no opposing windows). Charge / hydrophobicity / length are context.
+- **Multi-source 3D (zero local GPU)** — optional RCSB / AFDB / ESM Atlas; offline contact-relaxed folds with provenance badges; never labels local heuristics as real pLDDT.
+- **Tier-1 biophysics (always on, offline)** — GRAVY, KD windows, pI, instability, Cys/patch gates; SS-breaker / buried-core blocks.
+- **Pareto redesign** — distinct conservative / balanced / aggressive tiers; sub-score deltas; Cys & K/R warnings; Design Cards + codon DNA.
+- **UQ + benchmarks** — MC confidence tiers; Spearman / Pearson / RMSE vs curated TGA literature (non-claims).
+- **Wet-lab log** — user TGA/LOI/UL-94/burnt-net/cone rows in localStorage; CSV/JSON export.
+- **Workspace UX** — tabbed panels (score · structure · Pareto · lab); collapsible dense text; responsive.
 
 ## Run locally
 
@@ -27,7 +26,7 @@ npm run dev -- --hostname 127.0.0.1 --port 3000
 ```bash
 npm test
 npm run benchmarks:smoke
-python3 run_benchmarks.py
+npm run benchmarks
 ```
 
 ## CLI / API
@@ -46,4 +45,4 @@ npx tsx scripts/cli.ts design AEAAAKFWYHAAAAIRSTCRQYHN --host=ecoli
 
 ## Model limitations
 
-Not LOI / UL-94 / cone / burnt-net / AlphaFold. Core works 100% offline without GPU. Validate wet-lab before materials claims.
+Not LOI / UL-94 / cone / burnt-net replacements. Core works 100% offline without local GPU; online fold APIs are optional. Validate wet-lab before materials claims.
